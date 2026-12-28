@@ -30,6 +30,14 @@ resource "aws_cloudfront_distribution" "previews_distro" {
     }
   }
 
+  # S3 answers 403, not 404, for a missing file, because CloudFront can't list the bucket.
+  custom_error_response {
+    error_code            = 403
+    response_code         = 404
+    response_page_path    = "/${aws_s3_object.not_found.key}"
+    error_caching_min_ttl = 0
+  }
+
   restrictions {
     geo_restriction {
       restriction_type = "none"
