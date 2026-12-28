@@ -26,3 +26,26 @@ resource "aws_s3_bucket_lifecycle_configuration" "previews_retention" {
     }
   }
 }
+
+data "aws_iam_policy_document" "previews_access_policy" {
+  statement {
+    principals {
+      identifiers = ["cloudfront.amazonaws.com"]
+      type        = "Service"
+    }
+    actions = [
+      "s3:GetObject",
+    ]
+    condition {
+      test     = "StringEquals"
+      values   = [aws_cloudfront_distribution.previews_distro.arn]
+      variable = "AWS:SourceARN"
+    }
+    resources = ["${aws_s3_bucket.previews.arn}/*"]
+  }
+}
+
+resource "aws_s3_bucket_policy" "previews_access" {
+  bucket = aws_s3_bucket.previews.id
+  policy = data.aws_iam_policy_document.previews_access_policy.json
+}
