@@ -15,3 +15,8 @@ variable "applied_repos" {
     error_message = "expiry_days must be a whole number > 0"
   }
 }
+
+variable "domain" {
+  type        = string
+  description = "Domain the previews live under, e.g. previews.website.com"
+}

@@ -37,8 +37,11 @@ resource "aws_cloudfront_distribution" "previews_distro" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = aws_acm_certificate_validation.validate.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
+  aliases = ["*.${var.domain}"]
 }
 
 resource "aws_cloudfront_response_headers_policy" "noindex" {
@@ -58,4 +61,15 @@ resource "aws_cloudfront_function" "router" {
   name    = "previewlet_router"
   runtime = "cloudfront-js-2.0"
   publish = true
+}
+
+resource "aws_acm_certificate" "custom_domain" {
+  domain_name       = "*.${var.domain}"
+  validation_method = "DNS"
+  region            = "us-east-1"
+}
+
+resource "aws_acm_certificate_validation" "validate" {
+  certificate_arn = aws_acm_certificate.custom_domain.arn
+  region          = "us-east-1"
 }
