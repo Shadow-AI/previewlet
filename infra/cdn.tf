@@ -30,6 +30,14 @@ resource "aws_cloudfront_distribution" "previews_distro" {
     }
   }
 
+  # S3 answers 403, not 404, for a missing file, because CloudFront can't list the bucket.
+  custom_error_response {
+    error_code            = 403
+    response_code         = 404
+    response_page_path    = "/${aws_s3_object.not_found.key}"
+    error_caching_min_ttl = 0
+  }
+
   restrictions {
     geo_restriction {
       restriction_type = "none"
@@ -37,8 +45,11 @@ resource "aws_cloudfront_distribution" "previews_distro" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = aws_acm_certificate_validation.validate.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
+  aliases = ["*.${var.domain}"]
 }
 
 resource "aws_cloudfront_response_headers_policy" "noindex" {
@@ -58,4 +69,15 @@ resource "aws_cloudfront_function" "router" {
   name    = "previewlet_router"
   runtime = "cloudfront-js-2.0"
   publish = true
+}
+
+resource "aws_acm_certificate" "custom_domain" {
+  domain_name       = "*.${var.domain}"
+  validation_method = "DNS"
+  region            = "us-east-1"
+}
+
+resource "aws_acm_certificate_validation" "validate" {
+  certificate_arn = aws_acm_certificate.custom_domain.arn
+  region          = "us-east-1"
 }
