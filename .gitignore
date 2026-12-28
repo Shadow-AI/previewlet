@@ -1,0 +1,33 @@
+# Terraform working files
+.terraform/
+crash.log
+crash.*.log
+
+# State and plans can contain sensitive values
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Your own settings. Commit terraform.tfvars.example instead.
+*.tfvars
+*.tfvars.json
+
+# Local overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# .terraform.lock.hcl is not ignored: commit it to pin provider versions.
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
