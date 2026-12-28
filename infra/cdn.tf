@@ -24,6 +24,10 @@ resource "aws_cloudfront_distribution" "previews_distro" {
     viewer_protocol_policy     = "redirect-to-https"
     cache_policy_id            = data.aws_cloudfront_cache_policy.disabled.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.noindex.id
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.router.arn
+    }
   }
 
   restrictions {
@@ -47,4 +51,11 @@ resource "aws_cloudfront_response_headers_policy" "noindex" {
       value    = "noindex"
     }
   }
+}
+
+resource "aws_cloudfront_function" "router" {
+  code    = file("${path.module}/functions/router.js")
+  name    = "previewlet_router"
+  runtime = "cloudfront-js-2.0"
+  publish = true
 }
