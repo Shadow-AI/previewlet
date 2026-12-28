@@ -1,0 +1,17 @@
+variable "aws_region" {
+  description = "aws region name"
+  type        = string
+}
+
+variable "applied_repos" {
+  type = map(object({
+    expiry_days = optional(number, 3)
+  }))
+  validation {
+    condition = alltrue(
+      # [for repo in var.applied_repos: repo["expiry_days"] > 0 ? true : false] # older more readable loop
+      [for repo in var.applied_repos : repo.expiry_days > 0]
+    )
+    error_message = "expiry_days must be a whole number > 0"
+  }
+}
