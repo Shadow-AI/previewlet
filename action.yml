@@ -1,0 +1,126 @@
+name: previewlet
+description: Gives each pull request its own preview URL, hosted on your own AWS account.
+
+inputs:
+  role-arn:
+    description: This repo's deploy role, from the Terraform "roles" output.
+    required: true
+  bucket:
+    description: The Terraform "bucket_name" output.
+    required: true
+  domain:
+    description: The domain previews live under, e.g. preview.example.com.
+    required: true
+  region:
+    description: The AWS region of the bucket, e.g. us-east-2.
+    required: true
+  site-dir:
+    description: The folder to upload, from the repo root, e.g. dist.
+    required: true
+  name:
+    description: This repo's key in applied_repos. Set it if it differs from the GitHub name.
+  github-token:
+    description: Used to comment the preview URL.
+    default: ${{ github.token }}
+
+outputs:
+  url:
+    description: The preview URL. Empty when the pull request is closed or skipped.
+    value: ${{ steps.plan.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - name: decide what to do
+      id: plan
+      shell: bash
+      env:
+        ACTION: ${{ github.event.action }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        PR: ${{ github.event.pull_request.number }}
+        ROLE_ARN: ${{ inputs.role-arn }}
+        BUCKET: ${{ inputs.bucket }}
+        DOMAIN: ${{ inputs.domain }}
+        REGION: ${{ inputs.region }}
+        SITE_DIR: ${{ inputs.site-dir }}
+        NAME: ${{ inputs.name || github.event.repository.name }}
+      run: |
+        fail() { echo "::error::$1"; exit 1; }
+
+        # pull_request_target would give a stranger's code access to the secrets.
+        [ "$GITHUB_EVENT_NAME" = pull_request ] || fail "previewlet only runs on pull_request, not $GITHUB_EVENT_NAME."
+
+        # GitHub gives these runs no secrets, so they can't log in to AWS.
+        if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ] || [ "$GITHUB_ACTOR" = "dependabot[bot]" ]; then
+          echo "::notice::No preview for pull requests from forks or Dependabot."
+          echo "mode=skip" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        [ -n "$ROLE_ARN" ] || fail "The role-arn input is empty."
+        [ -n "$BUCKET" ] || fail "The bucket input is empty."
+        [ -n "$DOMAIN" ] || fail "The domain input is empty."
+        [ -n "$REGION" ] || fail "The region input is empty."
+        [[ "$NAME" =~ ^[a-z0-9]([a-z0-9-]{0,51}[a-z0-9])?$ ]] || fail "'$NAME' can't be used in a URL. Set the name input to this repo's key in applied_repos."
+
+        echo "dst=s3://$BUCKET/$NAME/pr-$PR/" >> "$GITHUB_OUTPUT"
+
+        if [ "$ACTION" = closed ]; then
+          echo "mode=cleanup" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        [ -n "$SITE_DIR" ] || fail "The site-dir input is empty."
+        [ -f "$SITE_DIR/index.html" ] || fail "No index.html in '$SITE_DIR'. Check the site-dir input, and that the build ran first."
+        echo "mode=upload" >> "$GITHUB_OUTPUT"
+        echo "url=https://pr-$PR-$NAME.$DOMAIN" >> "$GITHUB_OUTPUT"
+
+    - name: authenticate with aws
+      if: steps.plan.outputs.mode != 'skip'
+      uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ inputs.role-arn }}
+        aws-region: ${{ inputs.region }}
+        mask-aws-account-id: true
+
+    - name: upload to s3
+      if: steps.plan.outputs.mode == 'upload'
+      shell: bash
+      env:
+        SITE_DIR: ${{ inputs.site-dir }}
+        DST: ${{ steps.plan.outputs.dst }}
+      run: |
+        # cp uploads every file, which restarts its expiry. sync then deletes old ones.
+        # Previews are public, so never upload the source code in .git.
+        aws s3 cp "$SITE_DIR" "$DST" --recursive --exclude ".git/*" --cache-control no-cache
+        aws s3 sync "$SITE_DIR" "$DST" --delete --exclude ".git/*" --cache-control no-cache
+
+    - name: comment the preview url
+      if: steps.plan.outputs.mode == 'upload'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        URL: ${{ steps.plan.outputs.url }}
+        MARKER: <!-- previewlet -->
+      run: |
+        BODY="$MARKER
+        Preview: $URL"
+
+        # Other workflows comment from the same account, so look for the marker too.
+        IDS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+          --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.MARKER))) | .id')
+        ID=${IDS%%$'\n'*}
+
+        if [ -n "$ID" ]; then
+          gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -f body="$BODY"
+        else
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+        fi
+
+    - name: delete from s3
+      if: steps.plan.outputs.mode == 'cleanup'
+      shell: bash
+      env:
+        DST: ${{ steps.plan.outputs.dst }}
+      run: aws s3 rm "$DST" --recursive

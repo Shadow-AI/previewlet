@@ -21,89 +21,20 @@ concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-env:
-  # The repo's name in applied_repos. Set PREVIEWLET_NAME if it differs from the GitHub name.
-  NAME: ${{ vars.PREVIEWLET_NAME || github.event.repository.name }}
-  AWS_REGION: ${{ vars.PREVIEWLET_AWS_REGION }}
-
 jobs:
-  # GitHub gives fork and Dependabot PRs no secrets, so both jobs skip them.
-  upload-s3:
-    if: >-
-      github.event.action != 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
+  preview:
     runs-on: ubuntu-latest
-    env:
-      SITE_DIR: ${{ vars.PREVIEWLET_SITE_DIR }}
     steps:
       - name: checkout
         uses: actions/checkout@v7
 
-      # If the site needs a build, add it here.
-
-      - name: check the settings and site folder
-        run: |
-          : "${AWS_REGION:?Set the PREVIEWLET_AWS_REGION repo variable}"
-          : "${SITE_DIR:?Set the PREVIEWLET_SITE_DIR repo variable}"
-          if [ ! -f "$SITE_DIR/index.html" ]; then
-            echo "::error::No index.html in '$SITE_DIR'. Check the PREVIEWLET_SITE_DIR repo variable."
-            exit 1
-          fi
-
-      - name: authenticate with aws
-        uses: aws-actions/configure-aws-credentials@v6
+      # Runs action.yml from this pull request, so changes to it are tested here.
+      - name: previewlet
+        uses: ./
         with:
-          role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-          mask-aws-account-id: true
-
-      - name: upload to s3
-        env:
-          DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ env.NAME }}/pr-${{ github.event.pull_request.number }}/
-        run: |
-          aws s3 cp "$SITE_DIR" "$DST" --recursive --cache-control no-cache
-          aws s3 sync "$SITE_DIR" "$DST" --delete --cache-control no-cache
-
-      - name: comment the preview url
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          DOMAIN: ${{ vars.PREVIEWLET_DOMAIN }}
-          MARKER: <!-- previewlet -->
-        run: |
-          URL="https://pr-$PR-$NAME.${DOMAIN:?Set the PREVIEWLET_DOMAIN repo variable}"
-          BODY="$MARKER
-          Preview: $URL"
-
-          # Other workflows comment from the same account, so look for the marker too.
-          IDS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.MARKER))) | .id')
-          ID=${IDS%%$'\n'*}
-
-          if [ -n "$ID" ]; then
-            gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -f body="$BODY"
-          else
-            gh pr comment "$PR" --body "$BODY"
-          fi
-
-  cleanup:
-    if: >-
-      github.event.action == 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    steps:
-      - name: check the settings
-        run: ': "${AWS_REGION:?Set the PREVIEWLET_AWS_REGION repo variable}"'
-
-      - name: authenticate with aws
-        uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-          mask-aws-account-id: true
-      - name: delete from s3
-        env:
-          DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ env.NAME }}/pr-${{ github.event.pull_request.number }}/
-        run: aws s3 rm "$DST" --recursive
+          role-arn: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
+          bucket: ${{ vars.PREVIEWLET_BUCKET_NAME }}
+          domain: ${{ vars.PREVIEWLET_DOMAIN }}
+          region: ${{ vars.PREVIEWLET_AWS_REGION }}
+          site-dir: ${{ vars.PREVIEWLET_SITE_DIR }}
+          name: ${{ vars.PREVIEWLET_NAME }}
