@@ -1,4 +1,4 @@
-name: OIDC test
+name: Preview
 
 on:
   pull_request:
