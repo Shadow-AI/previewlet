@@ -4,12 +4,13 @@ Gives every pull request its own preview URL, hosted on your own AWS account wit
 
 ## GitHub repo setup
 
-The workflow needs four values in each repo that gets previews:
+The workflow needs five values in each repo that gets previews:
 
 | Name | Type | Value |
 |---|---|---|
 | `PREVIEWLET_AWS_ROLE_ARN` | Secret | That repo's ARN in the `roles` output |
 | `PREVIEWLET_BUCKET_NAME` | Variable | The `bucket_name` output |
+| `PREVIEWLET_AWS_REGION` | Variable | The same as `aws_region` in `terraform.tfvars` |
 | `PREVIEWLET_DOMAIN` | Variable | The same as `domain` in `terraform.tfvars` |
 | `PREVIEWLET_SITE_DIR` | Variable | The folder to upload, from the repo root, e.g. `dist` |
 
@@ -22,6 +23,7 @@ BUCKET=$(terraform output -raw bucket_name)
 
 gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
 gh variable set PREVIEWLET_BUCKET_NAME --repo "$REPO" --body "$BUCKET"
+gh variable set PREVIEWLET_AWS_REGION --repo "$REPO" --body us-east-2
 gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
 gh variable set PREVIEWLET_SITE_DIR --repo "$REPO" --body dist
 ```
@@ -62,7 +64,9 @@ If the site is a single-page app, set `spa = true` for that repo in `applied_rep
 
 ### Which pull requests get a preview
 
-Every pull request gets a preview, unless it only changes files that `preview.yml` ignores. Those are the `paths` lines that start with `!`:
+Pull requests from forks and from Dependabot get no preview, because GitHub doesn't give them the repo's secrets.
+
+Every other pull request gets one, unless it only changes files that `preview.yml` ignores. Those are the `paths` lines that start with `!`:
 
 ```yaml
 paths:
