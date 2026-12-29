@@ -7,6 +7,10 @@ permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   upload-s3:
     runs-on: ubuntu-latest
@@ -23,5 +27,8 @@ jobs:
 
       - name: upload to s3
         env:
-          DST: s3://${{ var.BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
-        run: aws s3 cp SRC DST
+          DST: s3://${{ vars.BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+          SRC: example/site
+        run: |
+          aws s3 cp $SRC $DST --recursive --cache-control no-cache
+          aws s3 sync $SRC $DST --delete --cache-control no-cache
