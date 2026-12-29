@@ -21,7 +21,7 @@ jobs:
       - name: authenticate with aws
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
           aws-region: us-east-2
           mask-aws-account-id: true
 
@@ -30,7 +30,7 @@ jobs:
 
       - name: upload to s3
         env:
-          DST: s3://${{ vars.BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+          DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
           SRC: example/site
         run: |
           aws s3 cp $SRC $DST --recursive --cache-control no-cache
@@ -53,10 +53,10 @@ jobs:
       - name: authenticate with aws
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
           aws-region: us-east-2
           mask-aws-account-id: true
       - name: delete from s3
         env:
-          DST: s3://${{ vars.BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+          DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
         run: aws s3 rm $DST --recursive
