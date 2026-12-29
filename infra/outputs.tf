@@ -10,3 +10,7 @@ output "roles" {
   value     = { for name, role in aws_iam_role.deploy : name => role.arn }
   sensitive = true
 }
+
+output "bucket_name" {
+  value = aws_s3_bucket.previews.bucket
+}
