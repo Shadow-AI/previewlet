@@ -75,6 +75,11 @@ resource "aws_acm_certificate" "custom_domain" {
   domain_name       = "*.${var.domain}"
   validation_method = "DNS"
   region            = "us-east-1"
+
+  # CloudFront can't lose its certificate, so make the new one first.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_acm_certificate_validation" "validate" {
