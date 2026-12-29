@@ -15,7 +15,7 @@ const cases = [
     ['pr-1-site', '/style.css', '/site/pr-1/style.css'],
     ['pr-1-site', '/a/b/app.js', '/site/pr-1/a/b/app.js'],
     ['pr-1-site', '/about/', '/site/pr-1/about/index.html'],
-    ['pr-1-site', '/users/42', '/site/pr-1/users/42'],
+    ['pr-1-site', '/.well-known/apple-app-site-association', '/site/pr-1/.well-known/apple-app-site-association'],
 
     // Repo names with dashes
     ['pr-42-my-site', '/', '/my-site/pr-42/index.html'],
@@ -32,7 +32,7 @@ const cases = [
     ['pr-9-app', '/users/jane.doe', '/app/pr-9/users/jane.doe'],
 
     // Only an exact repo name counts as an SPA
-    ['pr-9-app-two', '/users/42', '/app-two/pr-9/users/42'],
+    ['pr-9-app-two', '/users/42/', '/app-two/pr-9/users/42/index.html'],
 
     // Not a preview hostname
     ['hello', '/', 404],
@@ -47,5 +47,25 @@ for (const [name, uri, expected] of cases) {
         const host = { value: `${name}.preview.example.com` };
         const result = handler({ request: { uri, headers: { host } } });
         assert.strictEqual(result.statusCode ?? result.uri, expected);
+    });
+}
+
+// [path, query string as CloudFront gives it, expected redirect after the hostname]
+const redirects = [
+    ['/about', {}, '/about/'],
+    ['/users/42', {}, '/users/42/'],
+    ['/v1.2/users', {}, '/v1.2/users/'],
+    ['/about', { a: { value: '1' }, b: { value: 'x%20y' } }, '/about/?a=1&b=x%20y'],
+    ['/about', { a: { value: '1', multiValue: [{ value: '1' }, { value: '2' }] } }, '/about/?a=1&a=2'],
+    // Stays on the preview's own hostname
+    ['//evil.com/about', {}, '//evil.com/about/'],
+];
+
+for (const [uri, querystring, expected] of redirects) {
+    test(`${uri} ${JSON.stringify(querystring)} redirects to ${expected}`, () => {
+        const host = 'pr-1-site.preview.example.com';
+        const result = handler({ request: { uri, querystring, headers: { host: { value: host } } } });
+        assert.strictEqual(result.statusCode, 302);
+        assert.strictEqual(result.headers.location.value, `https://${host}${expected}`);
     });
 }

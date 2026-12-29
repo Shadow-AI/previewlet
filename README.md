@@ -62,6 +62,13 @@ If the site is a single-page app, set `spa = true` for that repo in `applied_rep
 - **A dot means a file.** If the last part of a path has a dot, it's treated as a file, so `/users/jane.doe` gives a 404.
 - **Load files from the root.** Use `/assets/app.js`, not `./assets/app.js`, or they won't load on pages like `/users/42`. Vite does this by default.
 
+### Page addresses
+
+On a normal site, `/about` redirects to `/about/`, which loads `about/index.html`.
+
+- **Pages built as `about.html`** only load at `/about.html`, not `/about`.
+- **Files without a dot in their name**, like `/LICENSE`, can't be opened, except in `.well-known`.
+
 ### AWS accounts that already use GitHub Actions
 
 An AWS account can hold only one login provider for GitHub Actions. If yours already has one, `terraform apply` fails because it already exists. Set this in `terraform.tfvars` to use the existing one:
