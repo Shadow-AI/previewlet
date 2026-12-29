@@ -41,3 +41,73 @@ run "rejects_zero_expiry" {
 
   expect_failures = [var.applied_repos]
 }
+
+run "rejects_name_uppercase" {
+  command = plan
+
+  variables {
+    applied_repos = {
+      "My-Site" = { github_subject = "repo:octo-org@1/site@2" }
+    }
+  }
+
+  expect_failures = [var.applied_repos]
+}
+
+run "rejects_name_dot" {
+  command = plan
+
+  variables {
+    applied_repos = {
+      "my.site" = { github_subject = "repo:octo-org@1/site@2" }
+    }
+  }
+
+  expect_failures = [var.applied_repos]
+}
+
+run "rejects_name_underscore" {
+  command = plan
+
+  variables {
+    applied_repos = {
+      "my_site" = { github_subject = "repo:octo-org@1/site@2" }
+    }
+  }
+
+  expect_failures = [var.applied_repos]
+}
+
+run "rejects_name_trailing_dash" {
+  command = plan
+
+  variables {
+    applied_repos = {
+      "site-" = { github_subject = "repo:octo-org@1/site@2" }
+    }
+  }
+
+  expect_failures = [var.applied_repos]
+}
+
+run "rejects_name_too_long" {
+  command = plan
+
+  variables {
+    applied_repos = {
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" = { github_subject = "repo:octo-org@1/site@2" }
+    }
+  }
+
+  expect_failures = [var.applied_repos]
+}
+
+run "accepts_longest_name" {
+  command = plan
+
+  variables {
+    applied_repos = {
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" = { github_subject = "repo:octo-org@1/site@2" }
+    }
+  }
+}
