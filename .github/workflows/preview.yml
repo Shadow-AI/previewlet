@@ -33,7 +33,7 @@ jobs:
       SITE_DIR: ${{ vars.PREVIEWLET_SITE_DIR }}
     steps:
       - name: checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # If the site needs a build, add it here.
 
@@ -46,7 +46,7 @@ jobs:
           fi
 
       - name: authenticate with aws
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
           aws-region: us-east-2
@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: authenticate with aws
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
           aws-region: us-east-2
