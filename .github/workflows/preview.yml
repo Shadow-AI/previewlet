@@ -2,6 +2,7 @@ name: Preview
 
 on:
   pull_request:
+    types: [opened, closed, synchronize, reopened]
 
 permissions:
   id-token: write
@@ -13,6 +14,7 @@ concurrency:
 
 jobs:
   upload-s3:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - name: authenticate with aws
@@ -32,3 +34,19 @@ jobs:
         run: |
           aws s3 cp $SRC $DST --recursive --cache-control no-cache
           aws s3 sync $SRC $DST --delete --cache-control no-cache
+
+
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: authenticate with aws
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+      - name: delete from s3
+        env:
+          DST: s3://${{ vars.BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+        run: aws s3 rm $DST --recursive
