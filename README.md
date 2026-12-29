@@ -56,17 +56,19 @@ If the site is a single-page app, set `spa = true` for that repo in `applied_rep
 
 ### Which pull requests get a preview
 
-Only pull requests that change a file listed under `paths` in `preview.yml` get a preview. Change the list to match your site:
+Every pull request gets a preview, unless it only changes files that `preview.yml` ignores. Those are the `paths` lines that start with `!`:
 
 ```yaml
 paths:
-  - src/**
-  - package.json
-  - .github/workflows/preview.yml
+  - '**'
+  - '!README.md'
+  - '!.github/**'
+  - '.github/workflows/preview.yml'
 ```
 
-- **List source files, not the build output.** The output folder usually isn't in git, so it never counts as a change.
-- **Undoing the changes skips the cleanup.** If a pull request changes the site and later undoes it, the preview stays up until it expires.
+- **Ignore only files the site never uses.** An extra preview is harmless, but a missing one is easy to overlook. If the site is built from Markdown, don't ignore `**/*.md`.
+- **Order matters.** The last matching line wins, so `preview.yml` still counts even though the rest of `.github` is ignored.
+- **Undoing the changes can skip the cleanup.** If a pull request ends up changing only ignored files, its preview stays up until it expires.
 - **Don't make the preview job a required check.** When it's skipped, GitHub waits for it forever and blocks the merge.
 
 ### How uploads work
