@@ -32,9 +32,9 @@ The workflow comments the preview URL on the pull request, and updates that comm
 
 ## Good to know
 
-### Repo names must match
+### Repo names
 
-Each key in `applied_repos` (in `terraform.tfvars`) must exactly match that repo's short name on GitHub:
+Each key in `applied_repos` (in `terraform.tfvars`) should be that repo's short name on GitHub:
 
 ```hcl
 applied_repos = {
@@ -45,7 +45,13 @@ applied_repos = {
 }
 ```
 
-The workflow uploads to an S3 folder named after the GitHub repo (`github.event.repository.name`). The deploy role can only write to the folder named after the key. If the two differ, the upload fails with "Access Denied".
+The name becomes part of the preview URL, so it can only use lowercase letters, numbers and dashes, up to 53 characters. If the GitHub name doesn't fit, like `My_Site`, pick one that does and tell the workflow:
+
+```sh
+gh variable set PREVIEWLET_NAME --repo octo-org/My_Site --body my-site
+```
+
+The deploy role can only write to the folder named after the key. If the workflow uses a different name, the upload fails with "Access Denied".
 
 ### Single-page apps
 
