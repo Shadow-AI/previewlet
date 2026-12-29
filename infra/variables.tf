@@ -7,7 +7,7 @@ variable "applied_repos" {
   type = map(object({
     expiry_days    = optional(number, 3)
     github_subject = string # gh api repos/<OWNER>/<REPO>/actions/oidc/customization/sub --jq .sub_claim_prefix
-    spa = optional(bool, false)
+    spa            = optional(bool, false)
   }))
   validation {
     condition = alltrue(
