@@ -36,14 +36,13 @@ function redirect(url) {
     return { statusCode: 302, statusDescription: 'Found', headers: { location: { value: url } } };
 }
 
-// CloudFront gives the query string as an object, so turn it back into "?a=1&b=2"
+// CloudFront gives the query string as an object, so turn it back into "?a=1&b=2".
+// It can't run "for...of", so this uses forEach.
 function queryString(params) {
     const pairs = [];
-    for (const name of Object.keys(params)) {
+    Object.keys(params).forEach((name) => {
         const values = params[name].multiValue || [params[name]];
-        for (const item of values) {
-            pairs.push(`${name}=${item.value}`);
-        }
-    }
+        values.forEach((item) => pairs.push(`${name}=${item.value}`));
+    });
     return pairs.length ? '?' + pairs.join('&') : '';
 }
