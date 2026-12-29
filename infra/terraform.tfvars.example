@@ -4,6 +4,7 @@ applied_repos = {
     expiry_days    = <days>,
     github_subject = "<gh api repos/<OWNER>/<REPO>/actions/oidc/customization/sub --jq .sub_claim_prefix>"
   }
+  # Example only: replace or delete.
   previewlet-demo = {
     expiry_days    = 2,
     github_subject = "repo:octocat@11111111/previewlet-demo@71727"
