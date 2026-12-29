@@ -21,6 +21,10 @@ concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+env:
+  # The repo's name in applied_repos. Set PREVIEWLET_NAME if it differs from the GitHub name.
+  NAME: ${{ vars.PREVIEWLET_NAME || github.event.repository.name }}
+
 jobs:
   upload-s3:
     if: github.event.action != 'closed'
@@ -50,7 +54,7 @@ jobs:
 
       - name: upload to s3
         env:
-          DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+          DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ env.NAME }}/pr-${{ github.event.pull_request.number }}/
         run: |
           aws s3 cp "$SITE_DIR" "$DST" --recursive --cache-control no-cache
           aws s3 sync "$SITE_DIR" "$DST" --delete --cache-control no-cache
@@ -59,10 +63,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          REPO: ${{ github.event.repository.name }}
           DOMAIN: ${{ vars.PREVIEWLET_DOMAIN }}
         run: |
-          URL="https://pr-$PR-$REPO.${DOMAIN:?Set the PREVIEWLET_DOMAIN repo variable}"
+          URL="https://pr-$PR-$NAME.${DOMAIN:?Set the PREVIEWLET_DOMAIN repo variable}"
           gh pr comment "$PR" --body "Preview: $URL" --edit-last --create-if-none
 
   cleanup:
@@ -77,5 +80,5 @@ jobs:
           mask-aws-account-id: true
       - name: delete from s3
         env:
-          DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+          DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ env.NAME }}/pr-${{ github.event.pull_request.number }}/
         run: aws s3 rm $DST --recursive
