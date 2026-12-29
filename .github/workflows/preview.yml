@@ -64,9 +64,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           DOMAIN: ${{ vars.PREVIEWLET_DOMAIN }}
+          MARKER: <!-- previewlet -->
         run: |
           URL="https://pr-$PR-$NAME.${DOMAIN:?Set the PREVIEWLET_DOMAIN repo variable}"
-          gh pr comment "$PR" --body "Preview: $URL" --edit-last --create-if-none
+          BODY="$MARKER
+          Preview: $URL"
+
+          # Other workflows comment from the same account, so look for the marker too.
+          IDS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.MARKER))) | .id')
+          ID=${IDS%%$'\n'*}
+
+          if [ -n "$ID" ]; then
+            gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -f body="$BODY"
+          else
+            gh pr comment "$PR" --body "$BODY"
+          fi
 
   cleanup:
     if: github.event.action == 'closed'
