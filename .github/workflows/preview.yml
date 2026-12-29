@@ -3,6 +3,10 @@ name: Preview
 on:
   pull_request:
     types: [opened, closed, synchronize, reopened]
+    # Only run when the PR changes the site. List the files your site is made from.
+    paths:
+      - example/site/**
+      - .github/workflows/preview.yml
 
 permissions:
   id-token: write
