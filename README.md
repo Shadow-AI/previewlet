@@ -1,0 +1,51 @@
+# previewlet
+
+Gives every pull request its own preview URL, hosted on your own AWS account with S3 and CloudFront. This is a work in progress.
+
+## GitHub repo setup
+
+The workflow needs three values in each repo that gets previews:
+
+| Name | Type | Value |
+|---|---|---|
+| `AWS_ROLE_ARN` | Secret | That repo's ARN in the `roles` output |
+| `BUCKET_NAME` | Variable | The `bucket_name` output |
+| `PREVIEWLET_DOMAIN` | Variable | The same as `domain` in `terraform.tfvars` |
+
+After `terraform apply`, run these from `infra/`, with your own repo and domain:
+
+```sh
+REPO=octo-org/my-site
+ARN=$(terraform output -json roles | jq -r '."my-site"')
+BUCKET=$(terraform output -raw bucket_name)
+
+gh secret set AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
+gh variable set BUCKET_NAME --repo "$REPO" --body "$BUCKET"
+gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
+```
+
+The workflow comments the preview URL on the pull request, and updates that comment on later pushes.
+
+## Good to know
+
+### Repo names must match
+
+Each key in `applied_repos` (in `terraform.tfvars`) must exactly match that repo's short name on GitHub:
+
+```hcl
+applied_repos = {
+  "my-site" = {
+    expiry_days    = 7
+    github_subject = "repo:octo-org@1/my-site@2"
+  }
+}
+```
+
+The workflow uploads to an S3 folder named after the GitHub repo (`github.event.repository.name`). The deploy role can only write to the folder named after the key. If the two differ, the upload fails with "Access Denied".
+
+### How uploads work
+
+Each run uploads in two steps:
+
+1. `aws s3 cp --recursive` re-uploads every file, even unchanged ones. This restarts the expiry clock on each file.
+2. `aws s3 sync --delete` removes files in that PR's folder that are no longer in the new build.
