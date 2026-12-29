@@ -54,6 +54,23 @@ If the site is a single-page app, set `spa = true` for that repo in `applied_rep
 - **A dot means a file.** If the last part of a path has a dot, it's treated as a file, so `/users/jane.doe` gives a 404.
 - **Load files from the root.** Use `/assets/app.js`, not `./assets/app.js`, or they won't load on pages like `/users/42`. Vite does this by default.
 
+### Which pull requests get a preview
+
+Every pull request gets a preview, unless it only changes files that `preview.yml` ignores. Those are the `paths` lines that start with `!`:
+
+```yaml
+paths:
+  - '**'
+  - '!README.md'
+  - '!.github/**'
+  - '.github/workflows/preview.yml'
+```
+
+- **Ignore only files the site never uses.** An extra preview is harmless, but a missing one is easy to overlook. If the site is built from Markdown, don't ignore `**/*.md`.
+- **Order matters.** The last matching line wins, so `preview.yml` still counts even though the rest of `.github` is ignored.
+- **Undoing the changes can skip the cleanup.** If a pull request ends up changing only ignored files, its preview stays up until it expires.
+- **Don't make the preview job a required check.** When it's skipped, GitHub waits for it forever and blocks the merge.
+
 ### How uploads work
 
 Each run uploads in two steps:

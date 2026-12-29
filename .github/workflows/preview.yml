@@ -3,6 +3,14 @@ name: Preview
 on:
   pull_request:
     types: [opened, closed, synchronize, reopened]
+    # Skip PRs that only change files the site doesn't use. The last match wins.
+    paths:
+      - '**'
+      - '!infra/**'
+      - '!README.md'
+      - '!LICENSE'
+      - '!.github/**'
+      - '.github/workflows/preview.yml'
 
 permissions:
   id-token: write
