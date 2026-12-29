@@ -69,3 +69,9 @@ for (const [uri, querystring, expected] of redirects) {
         assert.strictEqual(result.headers.location.value, `https://${host}${expected}`);
     });
 }
+
+// Node runs "for...of", but CloudFront refuses to load the whole router.
+test('router has no for...of loops', () => {
+    const code = router.replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /\bfor\s*\([^;)]*\bof\b/);
+});
