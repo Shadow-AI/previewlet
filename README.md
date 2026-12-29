@@ -43,6 +43,13 @@ applied_repos = {
 
 The workflow uploads to an S3 folder named after the GitHub repo (`github.event.repository.name`). The deploy role can only write to the folder named after the key. If the two differ, the upload fails with "Access Denied".
 
+### Single-page apps
+
+If the site is a single-page app, set `spa = true` for that repo in `applied_repos`. Paths like `/users/42` then load the app's `index.html` instead of giving a 404.
+
+- **A dot means a file.** If the last part of a path has a dot, it's treated as a file, so `/users/jane.doe` gives a 404.
+- **Load files from the root.** Use `/assets/app.js`, not `./assets/app.js`, or they won't load on pages like `/users/42`. Vite does this by default.
+
 ### How uploads work
 
 Each run uploads in two steps:

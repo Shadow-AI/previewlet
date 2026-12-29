@@ -1,3 +1,4 @@
+// Terraform adds SPA_REPOS, the list of single-page app repos, above this code (see cdn.tf).
 function handler(event) {
     const request = event.request;
 
@@ -10,8 +11,14 @@ function handler(event) {
         return { statusCode: 404, statusDescription: 'Not Found' };
     }
 
-    // S3 has no default page for a folder, so ask for index.html
-    if (request.uri.endsWith('/')) {
+    const isSpa = SPA_REPOS.includes(match.groups.repo);
+    const isFile = request.uri.split('/').pop().includes('.');
+
+    if (isSpa && !isFile) {
+        // "/users/42" is a page inside the app, so load the app itself
+        request.uri = '/index.html';
+    } else if (request.uri.endsWith('/')) {
+        // S3 has no default page for a folder, so ask for index.html
         request.uri += 'index.html';
     }
 
