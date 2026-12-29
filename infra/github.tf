@@ -10,12 +10,6 @@ data "aws_iam_openid_connect_provider" "existing" {
   url   = "https://token.actions.githubusercontent.com"
 }
 
-# Keeps the provider in installs from before create_github_provider was added.
-moved {
-  from = aws_iam_openid_connect_provider.github_oidc
-  to   = aws_iam_openid_connect_provider.github_oidc[0]
-}
-
 locals {
   github_provider_arn = var.create_github_provider ? aws_iam_openid_connect_provider.github_oidc[0].arn : data.aws_iam_openid_connect_provider.existing[0].arn
 }
