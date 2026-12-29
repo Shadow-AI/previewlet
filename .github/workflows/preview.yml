@@ -7,6 +7,7 @@ on:
 permissions:
   id-token: write
   contents: read
+  pull-requests: write
 
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
@@ -35,6 +36,15 @@ jobs:
           aws s3 cp $SRC $DST --recursive --cache-control no-cache
           aws s3 sync $SRC $DST --delete --cache-control no-cache
 
+      - name: comment the preview url
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.event.repository.name }}
+          DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
+        run: |
+          URL="https://pr-$PR-$REPO.${DOMAIN:?Set the PREVIEW_DOMAIN repo variable}"
+          gh pr comment "$PR" --body "Preview: $URL" --edit-last --create-if-none
 
   cleanup:
     if: github.event.action == 'closed'
