@@ -38,7 +38,7 @@ jobs:
       SITE_DIR: ${{ vars.PREVIEWLET_SITE_DIR }}
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
 
       # If the site needs a build, add it here.
 
@@ -52,7 +52,7 @@ jobs:
           fi
 
       - name: authenticate with aws
-        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -85,7 +85,7 @@ jobs:
         run: ': "${AWS_REGION:?Set the PREVIEWLET_AWS_REGION repo variable}"'
 
       - name: authenticate with aws
-        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
