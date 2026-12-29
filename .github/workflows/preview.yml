@@ -17,7 +17,22 @@ jobs:
   upload-s3:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    env:
+      SITE_DIR: ${{ vars.PREVIEWLET_SITE_DIR }}
     steps:
+      - name: checkout
+        uses: actions/checkout@v7
+
+      # If the site needs a build, add it here.
+
+      - name: check the site folder
+        run: |
+          : "${SITE_DIR:?Set the PREVIEWLET_SITE_DIR repo variable}"
+          if [ ! -f "$SITE_DIR/index.html" ]; then
+            echo "::error::No index.html in '$SITE_DIR'. Check the PREVIEWLET_SITE_DIR repo variable."
+            exit 1
+          fi
+
       - name: authenticate with aws
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -25,16 +40,12 @@ jobs:
           aws-region: us-east-2
           mask-aws-account-id: true
 
-      - name: checkout
-        uses: actions/checkout@v7
-
       - name: upload to s3
         env:
           DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
-          SRC: example/site
         run: |
-          aws s3 cp $SRC $DST --recursive --cache-control no-cache
-          aws s3 sync $SRC $DST --delete --cache-control no-cache
+          aws s3 cp "$SITE_DIR" "$DST" --recursive --cache-control no-cache
+          aws s3 sync "$SITE_DIR" "$DST" --delete --cache-control no-cache
 
       - name: comment the preview url
         env:
