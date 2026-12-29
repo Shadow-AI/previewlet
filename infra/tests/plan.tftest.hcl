@@ -42,6 +42,21 @@ run "rejects_zero_expiry" {
   expect_failures = [var.applied_repos]
 }
 
+run "rejects_fractional_expiry" {
+  command = plan
+
+  variables {
+    applied_repos = {
+      site = {
+        expiry_days    = 1.5
+        github_subject = "repo:octo-org@1/site@2"
+      }
+    }
+  }
+
+  expect_failures = [var.applied_repos]
+}
+
 run "rejects_name_uppercase" {
   command = plan
 
