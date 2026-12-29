@@ -5,3 +5,8 @@ output "cloudfront_domain" {
 output "acm_domain_validations" {
   value = aws_acm_certificate.custom_domain.domain_validation_options
 }
+
+output "roles" {
+  value     = { for name, role in aws_iam_role.deploy : name => role.arn }
+  sensitive = true
+}

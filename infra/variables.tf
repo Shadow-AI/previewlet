@@ -5,7 +5,8 @@ variable "aws_region" {
 
 variable "applied_repos" {
   type = map(object({
-    expiry_days = optional(number, 3)
+    expiry_days    = optional(number, 3)
+    github_subject = string # gh api repos/<OWNER>/<REPO>/actions/oidc/customization/sub --jq .sub_claim_prefix
   }))
   validation {
     condition = alltrue(
