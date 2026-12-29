@@ -8,8 +8,8 @@ The workflow needs three values in each repo that gets previews:
 
 | Name | Type | Value |
 |---|---|---|
-| `AWS_ROLE_ARN` | Secret | That repo's ARN in the `roles` output |
-| `BUCKET_NAME` | Variable | The `bucket_name` output |
+| `PREVIEWLET_AWS_ROLE_ARN` | Secret | That repo's ARN in the `roles` output |
+| `PREVIEWLET_BUCKET_NAME` | Variable | The `bucket_name` output |
 | `PREVIEWLET_DOMAIN` | Variable | The same as `domain` in `terraform.tfvars` |
 
 After `terraform apply`, run these from `infra/`, with your own repo and domain:
@@ -19,8 +19,8 @@ REPO=octo-org/my-site
 ARN=$(terraform output -json roles | jq -r '."my-site"')
 BUCKET=$(terraform output -raw bucket_name)
 
-gh secret set AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
-gh variable set BUCKET_NAME --repo "$REPO" --body "$BUCKET"
+gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
+gh variable set PREVIEWLET_BUCKET_NAME --repo "$REPO" --body "$BUCKET"
 gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
 ```
 
