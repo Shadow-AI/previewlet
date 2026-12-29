@@ -1,6 +1,6 @@
-aws_region = <aws_region>
+aws_region = "<aws_region>"
 applied_repos = {
-  <repo_name> = {
+  "<repo_name>" = {
     expiry_days    = <days>,
     github_subject = "<gh api repos/<OWNER>/<REPO>/actions/oidc/customization/sub --jq .sub_claim_prefix>"
   }
@@ -10,4 +10,4 @@ applied_repos = {
     spa            = true
   }
 }
-domain = <your_domain_name>
+domain = "<your_domain_name>"
