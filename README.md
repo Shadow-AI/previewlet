@@ -10,7 +10,7 @@ The workflow needs three values in each repo that gets previews:
 |---|---|---|
 | `AWS_ROLE_ARN` | Secret | That repo's ARN in the `roles` output |
 | `BUCKET_NAME` | Variable | The `bucket_name` output |
-| `PREVIEW_DOMAIN` | Variable | The same as `domain` in `terraform.tfvars` |
+| `PREVIEWLET_DOMAIN` | Variable | The same as `domain` in `terraform.tfvars` |
 
 After `terraform apply`, run these from `infra/`, with your own repo and domain:
 
@@ -21,7 +21,7 @@ BUCKET=$(terraform output -raw bucket_name)
 
 gh secret set AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
 gh variable set BUCKET_NAME --repo "$REPO" --body "$BUCKET"
-gh variable set PREVIEW_DOMAIN --repo "$REPO" --body preview.example.com
+gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
 ```
 
 The workflow comments the preview URL on the pull request, and updates that comment on later pushes.

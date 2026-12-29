@@ -41,9 +41,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.event.repository.name }}
-          DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
+          DOMAIN: ${{ vars.PREVIEWLET_DOMAIN }}
         run: |
-          URL="https://pr-$PR-$REPO.${DOMAIN:?Set the PREVIEW_DOMAIN repo variable}"
+          URL="https://pr-$PR-$REPO.${DOMAIN:?Set the PREVIEWLET_DOMAIN repo variable}"
           gh pr comment "$PR" --body "Preview: $URL" --edit-last --create-if-none
 
   cleanup:
