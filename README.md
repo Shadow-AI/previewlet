@@ -62,6 +62,17 @@ If the site is a single-page app, set `spa = true` for that repo in `applied_rep
 - **A dot means a file.** If the last part of a path has a dot, it's treated as a file, so `/users/jane.doe` gives a 404.
 - **Load files from the root.** Use `/assets/app.js`, not `./assets/app.js`, or they won't load on pages like `/users/42`. Vite does this by default.
 
+### AWS accounts that already use GitHub Actions
+
+An AWS account can hold only one login provider for GitHub Actions. If yours already has one, `terraform apply` fails because it already exists. Set this in `terraform.tfvars` to use the existing one:
+
+```hcl
+create_github_provider = false
+```
+
+- **Check its audience.** The existing provider must allow `sts.amazonaws.com`, or the workflow can't log in to AWS.
+- **Don't switch to `false` later.** If previewlet created the provider, Terraform would delete it, and every project that uses it would lose access.
+
 ### Which pull requests get a preview
 
 Pull requests from forks and from Dependabot get no preview, because GitHub doesn't give them the repo's secrets.

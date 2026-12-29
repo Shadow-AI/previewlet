@@ -111,3 +111,62 @@ run "accepts_longest_name" {
     }
   }
 }
+
+run "creates_github_provider" {
+  command = plan
+
+  override_resource {
+    target          = aws_iam_openid_connect_provider.github_oidc
+    override_during = plan
+    values          = { arn = "arn:aws:iam::123456789012:oidc-provider/created" }
+  }
+
+  assert {
+    condition     = length(aws_iam_openid_connect_provider.github_oidc) == 1
+    error_message = "Expected 1 created providers."
+  }
+
+  assert {
+    condition     = length(data.aws_iam_openid_connect_provider.existing) == 0
+    error_message = "Expected 0 looked-up providers."
+  }
+
+  assert {
+    condition = alltrue([
+      for policy in data.aws_iam_policy_document.trust_policy :
+      one(policy.statement[0].principals).identifiers == toset(["arn:aws:iam::123456789012:oidc-provider/created"])
+    ])
+    error_message = "Every deploy role must trust the created provider."
+  }
+}
+
+run "uses_existing_github_provider" {
+  command = plan
+
+  variables {
+    create_github_provider = false
+  }
+
+  override_data {
+    target = data.aws_iam_openid_connect_provider.existing
+    values = { arn = "arn:aws:iam::123456789012:oidc-provider/existing" }
+  }
+
+  assert {
+    condition     = length(aws_iam_openid_connect_provider.github_oidc) == 0
+    error_message = "Expected 0 created providers."
+  }
+
+  assert {
+    condition     = length(data.aws_iam_openid_connect_provider.existing) == 1
+    error_message = "Expected 1 looked-up providers."
+  }
+
+  assert {
+    condition = alltrue([
+      for policy in data.aws_iam_policy_document.trust_policy :
+      one(policy.statement[0].principals).identifiers == toset(["arn:aws:iam::123456789012:oidc-provider/existing"])
+    ])
+    error_message = "Every deploy role must trust the existing provider."
+  }
+}
