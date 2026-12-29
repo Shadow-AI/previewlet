@@ -79,6 +79,8 @@ paths:
 
 ### How uploads work
 
+Everything in the site folder becomes public. Do not put secrets in it. The workflow leaves out `.git`, and the router returns 404 for any path with a part that starts with a dot, except `.well-known`.
+
 Each run uploads in two steps:
 
 1. `aws s3 cp --recursive` re-uploads every file, even unchanged ones. This restarts the expiry clock on each file.

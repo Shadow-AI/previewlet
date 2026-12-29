@@ -34,6 +34,17 @@ const cases = [
     // Only an exact repo name counts as an SPA
     ['pr-9-app-two', '/users/42', '/app-two/pr-9/users/42'],
 
+    // Hidden files and folders are not served
+    ['pr-1-site', '/.git/HEAD', 404],
+    ['pr-1-site', '/.git/config', 404],
+    ['pr-1-site', '/.env', 404],
+    ['pr-1-site', '/assets/.env', 404],
+    ['pr-9-app', '/.env', 404],
+    ['pr-1-site', '/.well-known/.env', 404],
+
+    // .well-known is the one hidden folder that stays public
+    ['pr-1-site', '/.well-known/acme-challenge/token', '/site/pr-1/.well-known/acme-challenge/token'],
+
     // Not a preview hostname
     ['hello', '/', 404],
     ['hello', '/users/42', 404],

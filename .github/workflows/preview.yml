@@ -56,8 +56,8 @@ jobs:
         env:
           DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ env.NAME }}/pr-${{ github.event.pull_request.number }}/
         run: |
-          aws s3 cp "$SITE_DIR" "$DST" --recursive --cache-control no-cache
-          aws s3 sync "$SITE_DIR" "$DST" --delete --cache-control no-cache
+          aws s3 cp "$SITE_DIR" "$DST" --recursive --exclude ".git/*" --cache-control no-cache
+          aws s3 sync "$SITE_DIR" "$DST" --delete --exclude ".git/*" --cache-control no-cache
 
       - name: comment the preview url
         env:

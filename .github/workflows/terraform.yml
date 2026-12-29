@@ -52,5 +52,5 @@ jobs:
       - name: Plan
         run: terraform test
 
-      - name: Router
-        run: node --test tests/router.test.js
+      - name: Node tests
+        run: node --test tests/*.test.js

@@ -11,6 +11,12 @@ function handler(event) {
         return { statusCode: 404, statusDescription: 'Not Found' };
     }
 
+    // "/.git/HEAD" -> 404, but "/.well-known/..." is public
+    const hasHiddenPart = request.uri.split('/').some((part) => part.startsWith('.') && part !== '.well-known');
+    if (hasHiddenPart) {
+        return { statusCode: 404, statusDescription: 'Not Found' };
+    }
+
     const isSpa = SPA_REPOS.includes(match.groups.repo);
     const isFile = request.uri.split('/').pop().includes('.');
 
