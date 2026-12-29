@@ -51,3 +51,6 @@ jobs:
       # Uses a mocked AWS provider, so it needs no credentials or state.
       - name: Plan
         run: terraform test
+
+      - name: Router
+        run: node --test tests/router.test.js
