@@ -24,10 +24,15 @@ concurrency:
 env:
   # The repo's name in applied_repos. Set PREVIEWLET_NAME if it differs from the GitHub name.
   NAME: ${{ vars.PREVIEWLET_NAME || github.event.repository.name }}
+  AWS_REGION: ${{ vars.PREVIEWLET_AWS_REGION }}
 
 jobs:
+  # GitHub gives fork and Dependabot PRs no secrets, so both jobs skip them.
   upload-s3:
-    if: github.event.action != 'closed'
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     env:
       SITE_DIR: ${{ vars.PREVIEWLET_SITE_DIR }}
@@ -37,8 +42,9 @@ jobs:
 
       # If the site needs a build, add it here.
 
-      - name: check the site folder
+      - name: check the settings and site folder
         run: |
+          : "${AWS_REGION:?Set the PREVIEWLET_AWS_REGION repo variable}"
           : "${SITE_DIR:?Set the PREVIEWLET_SITE_DIR repo variable}"
           if [ ! -f "$SITE_DIR/index.html" ]; then
             echo "::error::No index.html in '$SITE_DIR'. Check the PREVIEWLET_SITE_DIR repo variable."
@@ -49,7 +55,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
-          aws-region: us-east-2
+          aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: true
 
       - name: upload to s3
@@ -82,16 +88,22 @@ jobs:
           fi
 
   cleanup:
-    if: github.event.action == 'closed'
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
+      - name: check the settings
+        run: ': "${AWS_REGION:?Set the PREVIEWLET_AWS_REGION repo variable}"'
+
       - name: authenticate with aws
         uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
-          aws-region: us-east-2
+          aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: true
       - name: delete from s3
         env:
           DST: s3://${{ vars.PREVIEWLET_BUCKET_NAME }}/${{ env.NAME }}/pr-${{ github.event.pull_request.number }}/
-        run: aws s3 rm $DST --recursive
+        run: aws s3 rm "$DST" --recursive
