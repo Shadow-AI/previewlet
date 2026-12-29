@@ -3,10 +3,14 @@ name: Preview
 on:
   pull_request:
     types: [opened, closed, synchronize, reopened]
-    # Only run when the PR changes the site. List the files your site is made from.
+    # Skip PRs that only change files the site doesn't use. The last match wins.
     paths:
-      - example/site/**
-      - .github/workflows/preview.yml
+      - '**'
+      - '!infra/**'
+      - '!README.md'
+      - '!LICENSE'
+      - '!.github/**'
+      - '.github/workflows/preview.yml'
 
 permissions:
   id-token: write
