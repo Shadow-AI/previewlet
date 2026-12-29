@@ -27,8 +27,12 @@ env:
   AWS_REGION: ${{ vars.PREVIEWLET_AWS_REGION }}
 
 jobs:
+  # GitHub gives fork and Dependabot PRs no secrets, so both jobs skip them.
   upload-s3:
-    if: github.event.action != 'closed'
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     env:
       SITE_DIR: ${{ vars.PREVIEWLET_SITE_DIR }}
@@ -71,7 +75,10 @@ jobs:
           gh pr comment "$PR" --body "Preview: $URL" --edit-last --create-if-none
 
   cleanup:
-    if: github.event.action == 'closed'
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: check the settings
