@@ -65,7 +65,10 @@ resource "aws_cloudfront_response_headers_policy" "noindex" {
 }
 
 resource "aws_cloudfront_function" "router" {
-  code    = file("${path.module}/functions/router.js")
+  code    = <<-EOT
+const SPA_REPOS = ${jsonencode([for name, attr in var.applied_repos : name if attr.spa])};
+${file("${path.module}/functions/router.js")}
+EOT
   name    = "previewlet_router"
   runtime = "cloudfront-js-2.0"
   publish = true
