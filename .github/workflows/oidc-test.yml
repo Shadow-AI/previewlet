@@ -2,17 +2,26 @@ name: OIDC test
 
 on:
   pull_request:
-    branches: [test/github-oidc]
 
 permissions:
   id-token: write
+  contents: read
 
 jobs:
-  sign-in:
+  upload-s3:
     runs-on: ubuntu-latest
     steps:
-      - uses: aws-actions/configure-aws-credentials@v6
+      - name: authenticate with aws
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: us-east-2
           mask-aws-account-id: true
+
+      - name: checkout
+        uses: actions/checkout@v7
+
+      - name: upload to s3
+        env:
+          DST: s3://${{ var.BUCKET_NAME }}/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+        run: aws s3 cp SRC DST
