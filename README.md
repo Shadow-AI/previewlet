@@ -4,13 +4,14 @@ Gives every pull request its own preview URL, hosted on your own AWS account wit
 
 ## GitHub repo setup
 
-The workflow needs three values in each repo that gets previews:
+The workflow needs four values in each repo that gets previews:
 
 | Name | Type | Value |
 |---|---|---|
 | `PREVIEWLET_AWS_ROLE_ARN` | Secret | That repo's ARN in the `roles` output |
 | `PREVIEWLET_BUCKET_NAME` | Variable | The `bucket_name` output |
 | `PREVIEWLET_DOMAIN` | Variable | The same as `domain` in `terraform.tfvars` |
+| `PREVIEWLET_SITE_DIR` | Variable | The folder to upload, from the repo root, e.g. `dist` |
 
 After `terraform apply`, run these from `infra/`, with your own repo and domain:
 
@@ -22,7 +23,10 @@ BUCKET=$(terraform output -raw bucket_name)
 gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
 gh variable set PREVIEWLET_BUCKET_NAME --repo "$REPO" --body "$BUCKET"
 gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
+gh variable set PREVIEWLET_SITE_DIR --repo "$REPO" --body dist
 ```
+
+The site folder must contain an `index.html`. If a build creates the folder, add the build steps to `preview.yml` before the folder check.
 
 The workflow comments the preview URL on the pull request, and updates that comment on later pushes.
 
