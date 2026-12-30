@@ -46,10 +46,10 @@ Then follow quickstart steps 1 to 3, with these checks:
 Ask how the site is built, which folder the build creates, and whether it's a single-page app. Check the repo first, because it often has the answers.
 
 1. Add the repo to `applied_repos`. Get its `github_subject` with the quickstart's command. Set `spa = true` for a single-page app.
-2. Plan and apply. Each new repo should add 2 things, change the expiry rules, and destroy nothing. The rules can look like an existing repo is being renamed, which is [harmless](https://github.com/Shadow-AI/previewlet/blob/main/docs/guide.md#terraform-module). For a single-page app, the router changes too.
-3. Add the repo's four settings with the command in quickstart step 4. It updates every repo in `applied_repos`, so tell the user which ones. If the key isn't the repo's GitHub name, set the four values for that repo by hand.
-4. Add `.github/workflows/preview.yml` from quickstart step 5, on a new branch, with the repo's real build and `site-dir`. If the key isn't the GitHub name, add the `name` input too.
-5. Open a pull request, wait for the workflow, and open the URL it comments.
+2. Plan and apply. Each new repo should add 2 things, change the expiry rules, and destroy nothing. The rules can look like an existing repo is being renamed, which is [harmless](https://github.com/Shadow-AI/previewlet/blob/main/docs/guide.md#terraform-module). For a single-page app, the router changes too. If the plan shows no changes, the repo is already applied, so go on to its settings.
+3. Compare the repo's settings with the Terraform outputs, because they may still point to an old setup. A secret's value can't be read, so replace the role ARN if you're not sure of it. Set the values for this repo only, using the four `gh` lines inside the loop in quickstart step 4. The full loop rewrites the settings of every repo in `applied_repos`, so only use it when they all need it.
+4. If the repo has no previewlet workflow yet, add `.github/workflows/preview.yml` from quickstart step 5, on a new branch, with the repo's real build and `site-dir`. If the key isn't the GitHub name, add the `name` input too.
+5. Open a pull request, or re-run the preview on one that's already open. Wait for the workflow, and open the URL it comments.
 
 Don't merge the pull request. Give the user the preview URL and let them decide.
 
