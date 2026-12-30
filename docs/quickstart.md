@@ -1,0 +1,155 @@
+# Quickstart
+
+You need:
+
+- An AWS account, and the `aws` CLI signed in to it with permission to create S3, CloudFront, ACM and IAM resources
+- [Terraform](https://developer.hashicorp.com/terraform/install) 1.10 or later, plus `gh` and `jq`
+- A domain whose DNS records you can edit
+
+Steps 1 to 3 set up AWS, once. Steps 4 and 5 are for each repo.
+
+## 1. Write your Terraform file
+
+Make a new folder, anywhere you like, with this `main.tf`:
+
+```hcl
+provider "aws" {
+  region = "us-east-2"
+
+  default_tags {
+    tags = {
+      Project   = "previewlet"
+      ManagedBy = "terraform"
+    }
+  }
+}
+
+module "previewlet" {
+  source = "github.com/Shadow-AI/previewlet//infra?ref=v1.0.0"
+
+  domain = "preview.example.com"
+  applied_repos = {
+    "my-site" = {
+      expiry_days    = 7
+      github_subject = "repo:octo-org@1/my-site@2"
+    }
+  }
+}
+
+output "acm_domain_validations" {
+  value = module.previewlet.acm_domain_validations
+}
+
+output "cloudfront_domain" {
+  value = module.previewlet.cloudfront_domain
+}
+
+output "bucket_name" {
+  value = module.previewlet.bucket_name
+}
+
+output "roles" {
+  value     = module.previewlet.roles
+  sensitive = true
+}
+```
+
+Change the region, the domain and the repos to your own. To get a repo's `github_subject`, run:
+
+```sh
+gh api repos/octo-org/my-site/actions/oidc/customization/sub --jq .sub_claim_prefix
+```
+
+If the AWS account already lets GitHub Actions log in, [change one setting](guide.md#aws-accounts-that-already-use-github-actions) first.
+
+## 2. Create the certificate
+
+```sh
+terraform init
+terraform apply -target=module.previewlet.aws_acm_certificate.custom_domain
+```
+
+Terraform warns that `-target` isn't for routine use. That's fine here.
+
+Add a CNAME record to your DNS from the `acm_domain_validations` output, and keep it for as long as you use previewlet. If the record doesn't work, see the [DNS tips](guide.md#domain-and-dns).
+
+| Record | Value |
+|---|---|
+| `resource_record_name` | `resource_record_value` |
+
+## 3. Create everything else
+
+```sh
+terraform apply
+```
+
+This waits until AWS sees the record from step 2. When it's done, add a second CNAME record:
+
+| Record | Value |
+|---|---|
+| `*.preview.example.com` | The `cloudfront_domain` output |
+
+To check it, open `https://test.preview.example.com`. A 404 means it's working, because there's no preview there yet.
+
+**Back up `terraform.tfstate`, and don't commit it.** Without it, Terraform can't [update or remove](guide.md#the-state-file) your setup.
+
+## 4. Add the settings to your repo
+
+Run these from the folder with your `main.tf`, with your own repo, region and domain:
+
+```sh
+REPO=octo-org/my-site
+ARN=$(terraform output -json roles | jq -r '."my-site"')
+BUCKET=$(terraform output -raw bucket_name)
+
+gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
+gh variable set PREVIEWLET_BUCKET_NAME --repo "$REPO" --body "$BUCKET"
+gh variable set PREVIEWLET_AWS_REGION --repo "$REPO" --body us-east-2
+gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
+```
+
+## 5. Add the workflow to your repo
+
+Save this as `.github/workflows/preview.yml`. Change the build, and set `site-dir` to the folder it creates:
+
+```yaml
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, closed, synchronize, reopened]
+
+permissions:
+  id-token: write # log in to AWS
+  contents: read
+  pull-requests: write # comment the preview URL
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Replace this with your own build, or delete it if there isn't one.
+      - name: build
+        if: github.event.action != 'closed'
+        run: |
+          npm ci
+          npm run build
+
+      - uses: Shadow-AI/previewlet@v1
+        with:
+          role-arn: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
+          bucket: ${{ vars.PREVIEWLET_BUCKET_NAME }}
+          domain: ${{ vars.PREVIEWLET_DOMAIN }}
+          region: ${{ vars.PREVIEWLET_AWS_REGION }}
+          site-dir: dist
+```
+
+Open a pull request with this file. When the workflow finishes, it comments the preview URL.
+
+For everything else, such as single-page apps, costs and removing it, see the [guide](guide.md).

@@ -1,6 +1,6 @@
 # Guide
 
-The details behind previewlet. To set it up, start with the [quickstart](../README.md#quickstart).
+The details behind previewlet. To set it up, start with the [quickstart](quickstart.md).
 
 ## Settings
 
