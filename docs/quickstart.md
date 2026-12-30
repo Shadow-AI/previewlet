@@ -119,20 +119,26 @@ This waits until AWS sees the record from step 2, which can take up to 30 minute
 > [!IMPORTANT]
 > Back up `terraform.tfstate`, and don't commit it. Without it, Terraform can't [update or remove](guide.md#the-state-file) your setup.
 
-## 🔑 4. Add the settings to your repo
+## 🔑 4. Add the settings to your repos
 
-Run these from the folder with your `main.tf`, with your own repo, region and domain:
+Change the first three lines, then run this from the folder with your `main.tf`. It sets up every repo in `applied_repos`:
 
 ```sh
-REPO=octo-org/my-site
-ARN=$(terraform output -json roles | jq -r '."my-site"')
-BUCKET=$(terraform output -raw bucket_name)
+OWNER=octo-org
+REGION=us-east-2
+DOMAIN=preview.example.com
 
-gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
-gh variable set PREVIEWLET_BUCKET_NAME --repo "$REPO" --body "$BUCKET"
-gh variable set PREVIEWLET_AWS_REGION --repo "$REPO" --body us-east-2
-gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
+BUCKET=$(terraform output -raw bucket_name)
+for NAME in $(terraform output -json roles | jq -r 'keys[]'); do
+  ARN=$(terraform output -json roles | jq -r --arg name "$NAME" '.[$name]')
+  gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$OWNER/$NAME" --body "$ARN"
+  gh variable set PREVIEWLET_BUCKET_NAME --repo "$OWNER/$NAME" --body "$BUCKET"
+  gh variable set PREVIEWLET_AWS_REGION --repo "$OWNER/$NAME" --body "$REGION"
+  gh variable set PREVIEWLET_DOMAIN --repo "$OWNER/$NAME" --body "$DOMAIN"
+done
 ```
+
+This expects each name in `applied_repos` to match the repo's name on GitHub, and one owner for all of them. For a repo that doesn't fit, set its four values by hand.
 
 ## ⚙️ 5. Add the workflow to your repo
 
