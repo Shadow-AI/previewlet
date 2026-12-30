@@ -1,6 +1,17 @@
+# An AWS account can hold only one provider for GitHub, so look it up if it already exists.
 resource "aws_iam_openid_connect_provider" "github_oidc" {
+  count          = var.create_github_provider ? 1 : 0
   client_id_list = ["sts.amazonaws.com"]
   url            = "https://token.actions.githubusercontent.com"
+}
+
+data "aws_iam_openid_connect_provider" "existing" {
+  count = var.create_github_provider ? 0 : 1
+  url   = "https://token.actions.githubusercontent.com"
+}
+
+locals {
+  github_provider_arn = var.create_github_provider ? aws_iam_openid_connect_provider.github_oidc[0].arn : data.aws_iam_openid_connect_provider.existing[0].arn
 }
 
 data "aws_iam_policy_document" "trust_policy" {
@@ -8,7 +19,7 @@ data "aws_iam_policy_document" "trust_policy" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
-      identifiers = [aws_iam_openid_connect_provider.github_oidc.arn]
+      identifiers = [local.github_provider_arn]
       type        = "Federated"
     }
     condition {

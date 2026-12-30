@@ -27,3 +27,9 @@ variable "domain" {
   type        = string
   description = "Domain the previews live under, e.g. previews.website.com"
 }
+
+variable "create_github_provider" {
+  type        = bool
+  default     = true
+  description = "Set to false if the AWS account already has a GitHub Actions login provider"
+}

@@ -26,7 +26,7 @@ function handler(event) {
     }
 
     const isSpa = SPA_REPOS.includes(match.groups.repo);
-    const isFile = request.uri.split('/').pop().includes('.');
+    const isFile = path.split('/').pop().includes('.');
 
     if (isSpa && !isFile) {
         // "/users/42" is a page inside the app, so load the app itself
@@ -34,9 +34,29 @@ function handler(event) {
     } else if (request.uri.endsWith('/')) {
         // S3 has no default page for a folder, so ask for index.html
         request.uri += 'index.html';
+    } else if (!isFile && !request.uri.startsWith('/.well-known/')) {
+        // "/about" -> "/about/", so relative links on the page still work.
+        // Files in .well-known often have no dot in their name, so skip those.
+        return redirect(`https://${request.headers.host.value}${request.uri}/${queryString(request.querystring)}`);
     }
 
     // "/style.css" -> "/profile/pr-42/style.css"
     request.uri = '/' + match.groups.repo + "/" + match.groups.pr + request.uri;
     return request;
+}
+
+function redirect(url) {
+    // 302, so browsers don't remember it after the preview changes
+    return { statusCode: 302, statusDescription: 'Found', headers: { location: { value: url } } };
+}
+
+// CloudFront gives the query string as an object, so turn it back into "?a=1&b=2".
+// It can't run "for...of", so this uses forEach.
+function queryString(params) {
+    const pairs = [];
+    Object.keys(params).forEach((name) => {
+        const values = params[name].multiValue || [params[name]];
+        values.forEach((item) => pairs.push(`${name}=${item.value}`));
+    });
+    return pairs.length ? '?' + pairs.join('&') : '';
 }

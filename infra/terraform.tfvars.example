@@ -12,3 +12,5 @@ applied_repos = {
   }
 }
 domain = "<your_domain_name>"
+# Uncomment if your AWS account already has a GitHub Actions login provider.
+# create_github_provider = false
