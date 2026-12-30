@@ -30,6 +30,7 @@ const cases = [
     ['pr-9-app', '/assets/a.b.css', '/app/pr-9/assets/a.b.css'],
     ['pr-9-app', '/missing.js', '/app/pr-9/missing.js'],
     ['pr-9-app', '/users/jane.doe', '/app/pr-9/users/jane.doe'],
+    ['pr-1-site', '/index%2ehtml', '/site/pr-1/index%2ehtml'],
 
     // Only an exact repo name counts as an SPA
     ['pr-9-app-two', '/users/42', '/app-two/pr-9/users/42'],
@@ -41,6 +42,11 @@ const cases = [
     ['pr-1-site', '/assets/.env', 404],
     ['pr-9-app', '/.env', 404],
     ['pr-1-site', '/.well-known/.env', 404],
+    ['pr-1-site', '/%2eenv', 404],
+    ['pr-1-site', '/assets%2f.env', 404],
+    ['pr-1-site', '/%2egit/HEAD', 404],
+    ['pr-1-site', '/.well-known/%2eenv', 404],
+    ['pr-1-site', '/%zz', 404],
 
     // .well-known is the one hidden folder that stays public
     ['pr-1-site', '/.well-known/acme-challenge/token', '/site/pr-1/.well-known/acme-challenge/token'],

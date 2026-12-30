@@ -11,8 +11,16 @@ function handler(event) {
         return { statusCode: 404, statusDescription: 'Not Found' };
     }
 
-    // "/.git/HEAD" -> 404, but "/.well-known/..." is public
-    const hasHiddenPart = request.uri.split('/').some((part) => part.startsWith('.') && part !== '.well-known');
+    // "/.git/HEAD" -> 404, but "/.well-known/..." is public.
+    // Check the decoded path so "/%2eenv" cannot get past the hidden file check.
+    let path;
+    try {
+        path = decodeURIComponent(request.uri);
+    } catch (e) {
+        // Not a valid encoded path, e.g. "/%zz"
+        return { statusCode: 404, statusDescription: 'Not Found' };
+    }
+    const hasHiddenPart = path.split('/').some((part) => part.startsWith('.') && part !== '.well-known');
     if (hasHiddenPart) {
         return { statusCode: 404, statusDescription: 'Not Found' };
     }
