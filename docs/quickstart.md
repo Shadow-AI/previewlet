@@ -6,15 +6,34 @@
 - 🏗️ [Terraform](https://developer.hashicorp.com/terraform/install) 1.10 or later
 - 🌐 A domain whose DNS records you can edit
 
-**Optional:** the commands below also use `aws`, `gh` and `jq`, but previewlet doesn't need them. Without them, get `github_subject` from the [GitHub API](https://docs.github.com/en/rest/actions/oidc), read the role ARN from `terraform output -json roles`, and add the settings on GitHub under **Settings → Secrets and variables → Actions**.
+**Optional:** the commands below also use `aws`, `gh` and `jq`, but previewlet doesn't need them. Without them, create the state bucket in the [AWS console](guide.md#the-state-file), get `github_subject` from the [GitHub API](https://docs.github.com/en/rest/actions/oidc), read the role ARN from `terraform output -json roles`, and add the settings on GitHub under **Settings → Secrets and variables → Actions**.
 
 Steps 1 to 3 set up AWS, once. Steps 4 and 5 are for each repo.
 
 ## 📝 1. Write your Terraform file
 
-Make a new folder, anywhere you like, with this `main.tf`:
+> [!TIP]
+> Make a new **private** repo just for this setup, such as `previewlet-aws`. [Why a separate repo?](guide.md#where-to-keep-your-terraform)
+
+Add this `.gitignore`:
+
+```
+.terraform/
+*.tfstate*
+```
+
+And this `main.tf`:
 
 ```hcl
+terraform {
+  backend "s3" {
+    bucket       = "my-terraform-state"
+    key          = "previewlet/terraform.tfstate"
+    region       = "us-east-2"
+    use_lockfile = true
+  }
+}
+
 provider "aws" {
   region = "us-east-2"
 
@@ -56,15 +75,17 @@ output "roles" {
 }
 ```
 
-Change the region, the domain and the repos to your own. To get a repo's `github_subject`, run:
+Change the state bucket's name, both regions, the domain and the repos to your own. Bucket names are shared by everyone on AWS, so pick one nobody else will have. To get a repo's `github_subject`, run:
 
 ```sh
 gh api repos/octo-org/my-site/actions/oidc/customization/sub --jq .sub_claim_prefix
 ```
 
+**Just trying it out?** Leave out the `terraform` block, and skip the state bucket in step 2. Terraform then keeps its [state](guide.md#the-state-file) in this folder.
+
 If the AWS account already lets GitHub Actions log in, [change one setting](guide.md#aws-accounts-that-already-use-github-actions) first.
 
-## 🔒 2. Create the certificate
+## 🔒 2. Create the state bucket and certificate
 
 First, check your AWS login. This should show the account you want to use:
 
@@ -72,7 +93,16 @@ First, check your AWS login. This should show the account you want to use:
 aws sts get-caller-identity
 ```
 
-If it fails or shows the wrong account, choose a profile with `export AWS_PROFILE=my-profile`, or [log in another way](https://registry.terraform.io/providers/hashicorp/aws/latest/docs#authentication-and-configuration). Then run:
+If it fails or shows the wrong account, choose a profile with `export AWS_PROFILE=my-profile`, or [log in another way](https://registry.terraform.io/providers/hashicorp/aws/latest/docs#authentication-and-configuration).
+
+Next, create the bucket for Terraform's state, with the name and region from your `backend` block:
+
+```sh
+aws s3 mb s3://my-terraform-state --region us-east-2
+aws s3api put-bucket-versioning --bucket my-terraform-state --versioning-configuration Status=Enabled
+```
+
+Then create the certificate:
 
 ```sh
 terraform init
@@ -116,8 +146,7 @@ This waits until AWS sees the record from step 2, which can take up to 30 minute
 
 ✅ **Check it:** open `https://pr-1-test.preview.example.com`. "Preview not found" means it's working, because there's no preview there yet.
 
-> [!IMPORTANT]
-> Back up `terraform.tfstate`, and don't commit it. Without it, Terraform can't [update or remove](guide.md#the-state-file) your setup.
+Commit `main.tf`, `.gitignore` and `.terraform.lock.hcl` to your private repo.
 
 ## 🔑 4. Add the settings to your repos
 
