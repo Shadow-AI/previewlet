@@ -73,6 +73,10 @@ The deploy role can only write to the folder named after the key. If the workflo
 
 ## How previews behave
 
+### Who can see them
+
+Anyone who has or guesses the URL can open a preview, even if the repo is private. Search engines are asked not to list them. Previews are also temporary and not cached for speed, so don't use one to host a real site.
+
 ### Which pull requests get a preview
 
 Pull requests from forks and from Dependabot get no preview, because GitHub doesn't give them the repo's secrets.
