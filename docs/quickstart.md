@@ -56,7 +56,7 @@ provider "aws" {
 }
 
 module "previewlet" {
-  source = "github.com/Shadow-AI/previewlet//infra?ref=v1.0.0"
+  source = "github.com/Shadow-AI/previewlet//infra?ref=v1.1.0"
 
   domain = "preview.example.com"
   applied_repos = {
