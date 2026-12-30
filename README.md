@@ -226,10 +226,6 @@ paths:
 
 Files and folders that start with a dot, like `.git` and `.env`, are never uploaded, at any depth. The router also gives a 404 for them. The one exception is `.well-known` at the top of the site folder, which is meant to be public.
 
-### Updates
-
-The action and the router update separately. Changing the action's version doesn't change the router: pull the latest code and run `terraform apply` for that.
-
 ### How uploads work
 
 Each run uploads in two steps:
