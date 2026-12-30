@@ -11,21 +11,26 @@ function handler(event) {
         return { statusCode: 404, statusDescription: 'Not Found' };
     }
 
+    const isSpa = SPA_REPOS.includes(match.groups.repo);
+
     // "/.git/HEAD" -> 404, but "/.well-known/..." is public.
     // Check the decoded path so "/%2eenv" cannot get past the hidden file check.
     let path;
     try {
         path = decodeURIComponent(request.uri);
     } catch (e) {
-        // Not a valid encoded path, e.g. "/%zz"
-        return { statusCode: 404, statusDescription: 'Not Found' };
+        // Not a valid encoded path, e.g. "/caf%E9". An app can still handle it,
+        // because it always gets index.html and S3 never sees the path.
+        if (!isSpa) {
+            return { statusCode: 404, statusDescription: 'Not Found' };
+        }
+        path = '/';
     }
     const hasHiddenPart = path.split('/').some((part) => part.startsWith('.') && part !== '.well-known');
     if (hasHiddenPart) {
         return { statusCode: 404, statusDescription: 'Not Found' };
     }
 
-    const isSpa = SPA_REPOS.includes(match.groups.repo);
     const isFile = path.split('/').pop().includes('.');
 
     if (isSpa && !isFile) {

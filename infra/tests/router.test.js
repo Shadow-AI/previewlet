@@ -48,6 +48,8 @@ const cases = [
     ['pr-1-site', '/%2egit/HEAD', 404],
     ['pr-1-site', '/.well-known/%2eenv', 404],
     ['pr-1-site', '/%zz', 404],
+    ['pr-9-app', '/caf%E9', '/app/pr-9/index.html'],
+    ['pr-9-app', '/.env%E9', '/app/pr-9/index.html'],
 
     // .well-known is the one hidden folder that stays public
     ['pr-1-site', '/.well-known/acme-challenge/token', '/site/pr-1/.well-known/acme-challenge/token'],
