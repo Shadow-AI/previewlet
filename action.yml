@@ -19,6 +19,10 @@ inputs:
     required: true
   name:
     description: This repo's key in applied_repos. Set it if it differs from the GitHub name.
+  url-key:
+    description: A long random secret. If set, preview URLs get a code that's hard to guess.
+    # Tells "not used" apart from a missing secret, which arrives empty.
+    default: "off"
   github-token:
     description: Used to comment the preview URL.
     default: ${{ github.token }}
@@ -44,6 +48,7 @@ runs:
         REGION: ${{ inputs.region }}
         SITE_DIR: ${{ inputs.site-dir }}
         NAME: ${{ inputs.name || github.event.repository.name }}
+        URL_KEY: ${{ inputs.url-key }}
       run: |
         fail() { echo "::error::$1"; exit 1; }
 
@@ -63,7 +68,24 @@ runs:
         [ -n "$REGION" ] || fail "The region input is empty."
         [[ "$NAME" =~ ^[a-z0-9]([a-z0-9-]{0,51}[a-z0-9])?$ ]] || fail "'$NAME' can't be used in a URL. Set the name input to this repo's key in applied_repos."
 
-        echo "dst=s3://$BUCKET/$NAME/pr-$PR/" >> "$GITHUB_OUTPUT"
+        PREVIEW="pr-$PR"
+        if [ "$URL_KEY" != off ]; then
+          [ -n "$URL_KEY" ] || fail "The url-key input is empty. Check that its secret exists."
+          [ "${#URL_KEY}" -ge 32 ] || fail "The url-key is too short. Use at least 32 random characters."
+
+          # The same key, repo and pull request always give the same code, so nothing needs storing.
+          CODE=$(printf '%s' "$NAME/$PR" | openssl dgst -sha256 -hmac "$URL_KEY" -binary | openssl base64 | tr 'A-Z' 'a-z' | tr -dc 'a-z0-9' | cut -c1-10)
+          [[ "$CODE" =~ ^[a-z0-9]{10}$ ]] || fail "Couldn't make the code for the preview URL."
+          PREVIEW="pr-$PR--$CODE"
+
+          # A preview from before the key was added is still easy to guess, so it has to go.
+          echo "old=s3://$BUCKET/$NAME/pr-$PR/" >> "$GITHUB_OUTPUT"
+        fi
+
+        HOST="$PREVIEW-$NAME"
+        [ "${#HOST}" -le 63 ] || fail "'$HOST' is ${#HOST} characters, and a URL allows 63. Use a shorter name for this repo in applied_repos."
+
+        echo "dst=s3://$BUCKET/$NAME/$PREVIEW/" >> "$GITHUB_OUTPUT"
 
         if [ "$ACTION" = closed ]; then
           echo "mode=cleanup" >> "$GITHUB_OUTPUT"
@@ -73,7 +95,7 @@ runs:
         [ -n "$SITE_DIR" ] || fail "The site-dir input is empty."
         [ -f "$SITE_DIR/index.html" ] || fail "No index.html in '$SITE_DIR'. Check the site-dir input, and that the build ran first."
         echo "mode=upload" >> "$GITHUB_OUTPUT"
-        echo "url=https://pr-$PR-$NAME.$DOMAIN" >> "$GITHUB_OUTPUT"
+        echo "url=https://$HOST.$DOMAIN" >> "$GITHUB_OUTPUT"
 
     - name: authenticate with aws
       if: steps.plan.outputs.mode != 'skip'
@@ -119,6 +141,13 @@ runs:
         else
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$BODY"
         fi
+
+    - name: delete the easy-to-guess preview
+      if: steps.plan.outputs.mode != 'skip' && steps.plan.outputs.old
+      shell: bash
+      env:
+        OLD: ${{ steps.plan.outputs.old }}
+      run: aws s3 rm "$OLD" --recursive
 
     - name: delete from s3
       if: steps.plan.outputs.mode == 'cleanup'
