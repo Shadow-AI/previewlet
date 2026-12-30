@@ -1,0 +1,182 @@
+# Guide
+
+The details behind the [quickstart](../README.md#quickstart).
+
+## Settings
+
+### Terraform module
+
+These go in the `previewlet` module in your `main.tf`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `domain` | Required | The domain previews live under, e.g. `preview.example.com` |
+| `applied_repos` | Required | The repos that get previews. See below |
+| `create_github_provider` | `true` | Set it to `false` if the account [already uses GitHub Actions](#aws-accounts-that-already-use-github-actions) |
+
+Each repo in `applied_repos` has:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `github_subject` | Required | Tells AWS which repo to trust. The quickstart has the command to get it |
+| `expiry_days` | `3` | How long files stay after their last upload, if the pull request is never closed |
+| `spa` | `false` | Set it to `true` for a [single-page app](#single-page-apps) |
+
+To add a repo later, add it here and run `terraform apply` again.
+
+The tags in the quickstart's `provider` block make these resources easy to find in AWS, and in your bill if you turn them on as cost allocation tags.
+
+### GitHub Action
+
+| Input | What it does |
+|---|---|
+| `role-arn` | The repo's ARN in the `roles` output |
+| `bucket` | The `bucket_name` output |
+| `domain` | The same as `domain` in your `main.tf` |
+| `region` | The region in your `main.tf` |
+| `site-dir` | The folder to upload, from the repo root. It must contain an `index.html` |
+| `name` | Optional. The repo's key in `applied_repos`, if it differs from the [GitHub name](#repo-names) |
+| `github-token` | Optional. The token used to comment. The default is the workflow's own |
+
+- **Everything in `site-dir` becomes public**, except [hidden files](#hidden-files).
+- **Keep `closed` in the workflow's `types`.** That run deletes the preview.
+- **To use the preview URL in later steps**, give the previewlet step an `id`, such as `preview`, and read `steps.preview.outputs.url`.
+
+### Repo names
+
+Each key in `applied_repos` should be that repo's short name on GitHub:
+
+```hcl
+applied_repos = {
+  "my-site" = {
+    expiry_days    = 7
+    github_subject = "repo:octo-org@1/my-site@2"
+  }
+}
+```
+
+The name becomes part of the preview URL, so it can only use lowercase letters, numbers and dashes, up to 53 characters. If the GitHub name doesn't fit, like `My_Site`, pick one that does and add it to the previewlet step in `preview.yml`:
+
+```yaml
+name: my-site
+```
+
+The deploy role can only write to the folder named after the key. If the workflow uses a different name, the upload fails with "Access Denied".
+
+## Domain and DNS
+
+- **Two records, both CNAME.** One proves to AWS that you own the domain, and AWS uses it again to renew the certificate. The other sends every preview address to CloudFront.
+- **Cloudflare:** set both records to "DNS only".
+- **Record names:** many DNS providers add your domain to the end of the name for you. If yours does, leave that part out.
+- **Cookies:** previews can set cookies for the whole domain they're on. If your real site has logins, use a separate domain for previews.
+- **Why the certificate comes first:** a full `terraform apply` waits for its DNS record, but doesn't show you the record until it's finished.
+
+## How previews behave
+
+### Which pull requests get a preview
+
+Pull requests from forks and from Dependabot get no preview, because GitHub doesn't give them the repo's secrets.
+
+Every other pull request gets one. To skip those that only change files the site doesn't use, add `paths` under `pull_request` in `preview.yml`. Lines that start with `!` are ignored:
+
+```yaml
+paths:
+  - '**'
+  - '!README.md'
+  - '!.github/**'
+  - '.github/workflows/preview.yml'
+```
+
+- **Ignore only files the site never uses.** An extra preview is harmless, but a missing one is easy to overlook. If the site is built from Markdown, don't ignore `**/*.md`.
+- **Order matters.** The last matching line wins, so `preview.yml` still counts even though the rest of `.github` is ignored.
+- **Undoing the changes can skip the cleanup.** If a pull request ends up changing only ignored files, its preview stays up until it expires.
+- **Don't make the preview job a required check.** When it's skipped, GitHub waits for it forever and blocks the merge.
+
+### Single-page apps
+
+If the site is a single-page app, set `spa = true` for that repo in `applied_repos`. Paths like `/users/42` then load the app's `index.html` instead of giving a 404.
+
+- **A dot means a file.** If the last part of a path has a dot, it's treated as a file, so `/users/jane.doe` gives a 404.
+- **Load files from the root.** Use `/assets/app.js`, not `./assets/app.js`, or they won't load on pages like `/users/42`. Vite does this by default.
+
+### Page addresses
+
+On a normal site, `/about` redirects to `/about/`, which loads `about/index.html`.
+
+- **Pages built as `about.html`** only load at `/about.html`, not `/about`.
+- **Files without a dot in their name**, like `/LICENSE`, can't be opened, except in `.well-known`.
+
+### Hidden files
+
+Files and folders that start with a dot, like `.git` and `.env`, are never uploaded, at any depth. The router also gives a 404 for them. The one exception is `.well-known` at the top of the site folder, which is meant to be public.
+
+### How uploads work
+
+Each run uploads in two steps:
+
+1. `aws s3 cp --recursive` re-uploads every file, even unchanged ones. This restarts the expiry clock on each file.
+2. `aws s3 sync --delete` removes files in that PR's folder that are no longer in the new build.
+
+## Running it
+
+### Costs
+
+There's nothing to pay per hour, only for what you use. CloudFront's [always-free allowance](https://aws.amazon.com/cloudfront/getting-started/) covers 1 TB and 10 million requests a month, plus 2 million function runs. Each request runs the router function once, so you'd reach that last limit first. S3 charges a small amount for storage and uploads.
+
+Heavy traffic to a preview could cost you money, so set up a [budget alert](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
+
+### The state file
+
+Terraform records what it created in `terraform.tfstate`, on your computer. Without it, Terraform can't update or remove your setup. Back it up, and don't commit it, because it can contain sensitive values. If the folder is in a git repo, add this to its `.gitignore`:
+
+```
+.terraform/
+*.tfstate*
+```
+
+### Updating
+
+Change `ref` in your `main.tf` to the new version, then run:
+
+```sh
+terraform init -upgrade
+terraform apply
+```
+
+The action updates by itself if you use `@v1`, but the AWS setup only changes when you apply it.
+
+### AWS accounts that already use GitHub Actions
+
+An AWS account can hold only one login provider for GitHub Actions. If yours already has one, `terraform apply` fails because it already exists. Add this to the `previewlet` module in your `main.tf` to use the existing one:
+
+```hcl
+create_github_provider = false
+```
+
+- **Check its audience.** The existing provider must allow `sts.amazonaws.com`, or the workflow can't log in to AWS.
+- **Don't switch to `false` later.** If previewlet created the provider, Terraform would delete it, and every project that uses it would lose access.
+
+## Removing things
+
+### Remove a repo
+
+Close its open pull requests first, so their previews are deleted. Then remove it from `applied_repos` and run `terraform apply`.
+
+This also removes the repo's expiry rule and deploy role. **Any previews still in the bucket stay public and never expire.** To delete them yourself, run this from the folder with your `main.tf`:
+
+```sh
+aws s3 rm "s3://$(terraform output -raw bucket_name)/my-site/" --recursive
+```
+
+### Remove everything
+
+If other projects log in to AWS from GitHub Actions, check first whether they use the login provider previewlet created. This deletes it.
+
+Close every open pull request that has a preview, or a new push could upload files again while you're removing things. AWS won't delete a bucket that still has files in it, so empty it next. **This deletes every preview.**
+
+```sh
+aws s3 rm "s3://$(terraform output -raw bucket_name)" --recursive
+terraform destroy
+```
+
+Then delete the two DNS records, and the workflow and `PREVIEWLET_` settings in each repo.
