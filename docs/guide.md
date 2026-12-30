@@ -150,14 +150,48 @@ There's nothing to pay per hour, only for what you use. CloudFront's [always-fre
 
 Heavy traffic to a preview could cost you money, so set up a [budget alert](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
 
+### Where to keep your Terraform
+
+Keep it in its own private repo. The repos that get previews only need their settings and a workflow:
+
+```
+previewlet-aws (private)         my-site, my-docs, ...
+  main.tf                          preview.yml
+     │ terraform apply                │ upload previews
+     ▼                                ▼
+  AWS: previews bucket, CloudFront, one role per repo
+```
+
+- **One setup serves every repo**, so it doesn't belong inside any one of them.
+- **Fewer people need AWS access.** Someone who works on `my-site` can get previews without being able to change AWS.
+- **Commit `.terraform.lock.hcl`.** It keeps the AWS provider on the same version everywhere.
+- **Run `terraform apply` yourself.** Running it from GitHub Actions means giving a workflow wide access to your AWS account.
+
+If you name an AWS profile in the file instead of using `AWS_PROFILE`, add `profile = "my-profile"` to both the `backend` and `provider` blocks. They log in separately.
+
 ### The state file
 
-Terraform records what it created in `terraform.tfstate`, on your computer. Without it, Terraform can't update or remove your setup. Back it up, and don't commit it, because it can contain sensitive values. If the folder is in a git repo, add this to its `.gitignore`:
+Terraform records what it created in a state file. Without it, Terraform can't update or remove your setup. The quickstart keeps it in an S3 bucket, so it isn't tied to one computer, and `use_lockfile` stops two applies from running at once.
 
+**The state bucket should:**
+
+- Be separate from the previews bucket, which is served publicly and deleted by `terraform destroy`
+- Have versioning on, so you can go back to an earlier state
+- Block all public access, which is the default for new buckets
+- Use the default encryption, SSE-S3
+
+Your AWS login needs `s3:ListBucket` on the bucket, and `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the files in it. If `terraform init` gives a 403 error, check these, and that you're logged in to the right account.
+
+**To move a state file from your computer to S3,** create the bucket, add the `backend` block from the [quickstart](quickstart.md) to your `main.tf`, then run:
+
+```sh
+terraform init -migrate-state
+terraform plan
 ```
-.terraform/
-*.tfstate*
-```
+
+Answer `yes` to copy the state. The plan should show no changes. If it wants to create everything again, don't apply it, because the state wasn't copied.
+
+**If you keep the state on your computer,** back up `terraform.tfstate`. Never commit it, even to a private repo: it can contain sensitive values, and an old copy can make Terraform undo or repeat changes.
 
 ### Updating
 
@@ -204,4 +238,4 @@ aws s3 rm "s3://$(terraform output -raw bucket_name)" --recursive
 terraform destroy
 ```
 
-Then delete the two DNS records, and the workflow and `PREVIEWLET_` settings in each repo.
+Then delete the two DNS records, and the workflow and `PREVIEWLET_` settings in each repo. Terraform doesn't manage the state bucket, so if nothing else uses it, delete it by hand last.
