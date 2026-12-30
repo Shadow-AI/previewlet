@@ -21,6 +21,7 @@ Pull request 42 in my-site
 - **Works with any static site**, such as plain HTML, Vite, Astro, or a Next.js static export ([with one setting](docs/guide.md#page-addresses)).
 - **Supports [single-page apps](docs/guide.md#single-page-apps)**, so paths like `/users/42` load the app.
 - **One AWS setup for all your repos**, and each repo can only change its own previews.
+- **Works well with coding agents.** Each agent opens its own pull request and gets its own URL, with [no AWS access](docs/guide.md#using-it-with-agents).
 - **No servers, and no AWS keys stored in GitHub.** You pay AWS only for storage and traffic, and small sites should fit [CloudFront's free allowance](docs/guide.md#costs).
 - **Nothing to clone.** AWS is set up by a Terraform module, and each repo uses a GitHub Action.
 

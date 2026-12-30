@@ -117,6 +117,27 @@ Each run uploads in two steps:
 1. `aws s3 cp --recursive` re-uploads every file, even unchanged ones. This restarts the expiry clock on each file.
 2. `aws s3 sync --delete` removes files in that PR's folder that are no longer in the new build.
 
+## Using it with agents
+
+Several agents can each build a version on their own branch, and you compare the live URLs. GitHub Actions does the building and uploading, so an agent never needs AWS credentials or Terraform.
+
+**Give the agent:**
+
+- A GitHub token for that one repo, with write access to contents and pull requests only
+- Network access to `github.com` and `api.github.com`, plus your preview domain if it should check its own work
+
+**Keep for yourself:**
+
+- AWS credentials, Terraform and its state file. You need them for setup, to change settings, and to add or remove repos
+- Permission to change workflows, secrets and repo settings
+- Merging
+
+**What to know first:**
+
+- **An agent can publish.** Anything it puts in the site folder goes on a public URL, even from a private repo. Don't use previews in repos where that would be a problem.
+- **Your sandbox's network rules don't cover GitHub Actions.** The build runs on GitHub's machines, and an agent can change what the build does.
+- **The damage is limited.** The repo's AWS role can only change that repo's own previews.
+
 ## Running it
 
 ### Costs
