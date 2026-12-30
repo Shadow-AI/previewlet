@@ -30,9 +30,29 @@ const cases = [
     ['pr-9-app', '/assets/a.b.css', '/app/pr-9/assets/a.b.css'],
     ['pr-9-app', '/missing.js', '/app/pr-9/missing.js'],
     ['pr-9-app', '/users/jane.doe', '/app/pr-9/users/jane.doe'],
+    ['pr-9-app', '/a%2ejs', '/app/pr-9/a%2ejs'],
+    ['pr-1-site', '/index%2ehtml', '/site/pr-1/index%2ehtml'],
 
     // Only an exact repo name counts as an SPA
     ['pr-9-app-two', '/users/42/', '/app-two/pr-9/users/42/index.html'],
+
+    // Hidden files and folders are not served
+    ['pr-1-site', '/.git/HEAD', 404],
+    ['pr-1-site', '/.git/config', 404],
+    ['pr-1-site', '/.env', 404],
+    ['pr-1-site', '/assets/.env', 404],
+    ['pr-9-app', '/.env', 404],
+    ['pr-1-site', '/.well-known/.env', 404],
+    ['pr-1-site', '/%2eenv', 404],
+    ['pr-1-site', '/assets%2f.env', 404],
+    ['pr-1-site', '/%2egit/HEAD', 404],
+    ['pr-1-site', '/.well-known/%2eenv', 404],
+    ['pr-1-site', '/%zz', 404],
+    ['pr-9-app', '/caf%E9', '/app/pr-9/index.html'],
+    ['pr-9-app', '/.env%E9', '/app/pr-9/index.html'],
+
+    // .well-known is the one hidden folder that stays public
+    ['pr-1-site', '/.well-known/acme-challenge/token', '/site/pr-1/.well-known/acme-challenge/token'],
 
     // Not a preview hostname
     ['hello', '/', 404],

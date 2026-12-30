@@ -151,7 +151,7 @@ jobs:
           site-dir: dist
 ```
 
-- **`site-dir`** is the folder to upload, from the repo root. It must contain an `index.html`, and **everything in it becomes public** except `.git`.
+- **`site-dir`** is the folder to upload, from the repo root. It must contain an `index.html`, and **everything in it becomes public**, except [hidden files](#hidden-files).
 - **Keep `closed` in `types`.** That run deletes the preview.
 - **The preview URL** is commented on the pull request, and later pushes update the same comment. Later steps can also use it: give the previewlet step an `id`, such as `preview`, and read `steps.preview.outputs.url`.
 
@@ -221,6 +221,10 @@ paths:
 - **Order matters.** The last matching line wins, so `preview.yml` still counts even though the rest of `.github` is ignored.
 - **Undoing the changes can skip the cleanup.** If a pull request ends up changing only ignored files, its preview stays up until it expires.
 - **Don't make the preview job a required check.** When it's skipped, GitHub waits for it forever and blocks the merge.
+
+### Hidden files
+
+Files and folders that start with a dot, like `.git` and `.env`, are never uploaded, at any depth. The router also gives a 404 for them. The one exception is `.well-known` at the top of the site folder, which is meant to be public.
 
 ### How uploads work
 

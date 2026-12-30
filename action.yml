@@ -91,9 +91,11 @@ runs:
         DST: ${{ steps.plan.outputs.dst }}
       run: |
         # cp uploads every file, which restarts its expiry. sync then deletes old ones.
-        # Previews are public, so never upload the source code in .git.
-        aws s3 cp "$SITE_DIR" "$DST" --recursive --exclude ".git/*" --cache-control no-cache
-        aws s3 sync "$SITE_DIR" "$DST" --delete --exclude ".git/*" --cache-control no-cache
+        # Previews are public, so skip hidden files like .git and .env, at any depth.
+        # The last matching filter wins, which lets .well-known through.
+        FILTERS=(--exclude ".*" --exclude "*/.*" --include ".well-known/*" --exclude ".well-known/.*" --exclude ".well-known/*/.*")
+        aws s3 cp "$SITE_DIR" "$DST" --recursive "${FILTERS[@]}" --cache-control no-cache
+        aws s3 sync "$SITE_DIR" "$DST" --delete "${FILTERS[@]}" --cache-control no-cache
 
     - name: comment the preview url
       if: steps.plan.outputs.mode == 'upload'
