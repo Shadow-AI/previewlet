@@ -38,9 +38,9 @@ The tags in the quickstart's `provider` block make these resources easy to find 
 | `name` | Optional. The repo's key in `applied_repos`, if it differs from the [GitHub name](#repo-names) |
 | `github-token` | Optional. The token used to comment. The default is the workflow's own |
 
-- **Everything in `site-dir` becomes public**, except [hidden files](#hidden-files).
-- **Keep `closed` in the workflow's `types`.** That run deletes the preview.
-- **To use the preview URL in later steps**, give the previewlet step an `id`, such as `preview`, and read `steps.preview.outputs.url`.
+- Everything in `site-dir` becomes public, except [hidden files](#hidden-files).
+- Keep `closed` in the workflow's `types`. That run deletes the preview.
+- To use the preview URL in later steps, give the previewlet step an `id`, such as `preview`, and read `steps.preview.outputs.url`.
 
 ### Repo names
 
@@ -65,11 +65,11 @@ The deploy role can only write to the folder named after the key. If the workflo
 
 ## Domain and DNS
 
-- **Two records, both CNAME.** One proves to AWS that you own the domain, and AWS uses it again to renew the certificate. The other sends every preview address to CloudFront.
-- **Cloudflare:** set both records to "DNS only".
-- **Record names:** many DNS providers add your domain to the end of the name for you. If yours does, leave that part out.
-- **Cookies:** previews can set cookies for the whole domain they're on. If your real site has logins, use a separate domain for previews.
-- **Why the certificate comes first:** a full `terraform apply` waits for its DNS record, but doesn't show you the record until it's finished.
+- You need two CNAME records. One proves to AWS that you own the domain, and AWS uses it again to renew the certificate. The other sends every preview address to CloudFront.
+- On Cloudflare, set both records to "DNS only".
+- Many DNS providers add your domain to the end of the record name for you. If yours does, leave that part out.
+- Previews can set cookies for the whole domain they're on. If your real site has logins, use a separate domain for previews.
+- The certificate comes first because a full `terraform apply` waits for its DNS record, but doesn't show you the record until it's finished.
 
 ## How previews behave
 
@@ -91,24 +91,24 @@ paths:
   - '.github/workflows/preview.yml'
 ```
 
-- **Ignore only files the site never uses.** An extra preview is harmless, but a missing one is easy to overlook. If the site is built from Markdown, don't ignore `**/*.md`.
-- **Order matters.** The last matching line wins, so `preview.yml` still counts even though the rest of `.github` is ignored.
-- **Undoing the changes can skip the cleanup.** If a pull request ends up changing only ignored files, its preview stays up until it expires.
-- **Don't make the preview job a required check.** When it's skipped, GitHub waits for it forever and blocks the merge.
+- Ignore only files the site never uses. An extra preview is harmless, but a missing one is easy to overlook. If the site is built from Markdown, don't ignore `**/*.md`.
+- The last matching line wins, so `preview.yml` still counts even though the rest of `.github` is ignored.
+- If a pull request ends up changing only ignored files, its preview stays up until it expires.
+- Don't make the preview job a required check. When it's skipped, GitHub waits for it forever and blocks the merge.
 
 ### Single-page apps
 
 If the site is a single-page app, set `spa = true` for that repo in `applied_repos`. Paths like `/users/42` then load the app's `index.html` instead of giving a 404.
 
-- **A dot means a file.** If the last part of a path has a dot, it's treated as a file, so `/users/jane.doe` gives a 404.
-- **Load files from the root.** Use `/assets/app.js`, not `./assets/app.js`, or they won't load on pages like `/users/42`. Vite does this by default.
+- If the last part of a path has a dot, it's treated as a file, so `/users/jane.doe` gives a 404.
+- Load files from the root. Use `/assets/app.js`, not `./assets/app.js`, or they won't load on pages like `/users/42`. Vite does this by default.
 
 ### Page addresses
 
 On a normal site, `/about` redirects to `/about/`, which loads `about/index.html`.
 
-- **Pages built as `about.html`** only load at `/about.html`, not `/about`. Next.js static exports do this by default, so set `trailingSlash: true` in `next.config.js`.
-- **Files without a dot in their name**, like `/LICENSE`, can't be opened, except in `.well-known`.
+- Pages built as `about.html` only load at `/about.html`, not `/about`. Next.js static exports do this by default, so set `trailingSlash: true` in `next.config.js`.
+- Files without a dot in their name, like `/LICENSE`, can't be opened, except in `.well-known`.
 
 ### Hidden files
 
@@ -125,22 +125,22 @@ Each run uploads in two steps:
 
 Several agents can each build a version on their own branch, and you compare the live URLs. GitHub Actions does the building and uploading, so an agent never needs AWS credentials or Terraform.
 
-**Give the agent:**
+Give the agent:
 
 - A GitHub token for that one repo, with write access to contents and pull requests only
 - Network access to `github.com` and `api.github.com`, plus your preview domain if it should check its own work
 
-**Keep for yourself:**
+Keep for yourself:
 
 - AWS credentials, Terraform and its state file. You need them for setup, to change settings, and to add or remove repos
 - Permission to change workflows, secrets and repo settings
 - Merging
 
-**What to know first:**
+What to know first:
 
-- **An agent can publish.** Anything it puts in the site folder goes on a public URL, even from a private repo. Don't use previews in repos where that would be a problem.
-- **Your sandbox's network rules don't cover GitHub Actions.** The build runs on GitHub's machines, and an agent can change what the build does.
-- **The damage is limited.** The repo's AWS role can only change that repo's own previews.
+- An agent can publish. Anything it puts in the site folder goes on a public URL, even from a private repo. Don't use previews in repos where that would be a problem.
+- Your sandbox's network rules don't cover GitHub Actions. The build runs on GitHub's machines, and an agent can change what the build does.
+- The damage is limited, because the repo's AWS role can only change that repo's own previews.
 
 ## Running it
 
@@ -166,10 +166,10 @@ flowchart TB
   sites -->|upload previews| aws
 ```
 
-- **One setup serves every repo**, so it doesn't belong inside any one of them.
-- **Fewer people need AWS access.** Someone who works on `my-site` can get previews without being able to change AWS.
-- **Commit `.terraform.lock.hcl`.** It keeps the AWS provider on the same version everywhere.
-- **Run `terraform apply` yourself.** Running it from GitHub Actions means giving a workflow wide access to your AWS account.
+- One setup serves every repo, so it doesn't belong inside any one of them.
+- Someone who works on `my-site` can get previews without being able to change AWS.
+- Commit `.terraform.lock.hcl`, which keeps the AWS provider on the same version everywhere.
+- Run `terraform apply` yourself. Running it from GitHub Actions means giving a workflow wide access to your AWS account.
 
 If you name an AWS profile in the file instead of using `AWS_PROFILE`, add `profile = "my-profile"` to both the `backend` and `provider` blocks. They log in separately.
 
@@ -177,7 +177,7 @@ If you name an AWS profile in the file instead of using `AWS_PROFILE`, add `prof
 
 Terraform records what it created in a state file. Without it, Terraform can't update or remove your setup. The quickstart keeps it in an S3 bucket, so it isn't tied to one computer, and `use_lockfile` stops two applies from running at once.
 
-**The state bucket should:**
+The state bucket should:
 
 - Be separate from the previews bucket, which is served publicly and deleted by `terraform destroy`
 - Have versioning on, so you can go back to an earlier state
@@ -186,7 +186,7 @@ Terraform records what it created in a state file. Without it, Terraform can't u
 
 Your AWS login needs `s3:ListBucket` on the bucket, and `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the files in it. If `terraform init` gives a 403 error, check these, and that you're logged in to the right account.
 
-**To move a state file from your computer to S3,** create the bucket, add the `backend` block from the [quickstart](quickstart.md) to your `main.tf`, then run:
+To move a state file from your computer to S3, create the bucket, add the `backend` block from the [quickstart](quickstart.md) to your `main.tf`, then run:
 
 ```sh
 terraform init -migrate-state
@@ -195,7 +195,7 @@ terraform plan
 
 Answer `yes` to copy the state. The plan should show no changes. If it wants to create everything again, don't apply it, because the state wasn't copied.
 
-**If you keep the state on your computer,** back up `terraform.tfstate`. Never commit it, even to a private repo: it can contain sensitive values, and an old copy can make Terraform undo or repeat changes.
+If you keep the state on your computer, back up `terraform.tfstate`. Never commit it, even to a private repo: it can contain sensitive values, and an old copy can make Terraform undo or repeat changes.
 
 ### Updating
 
@@ -208,7 +208,7 @@ terraform apply
 
 The action updates by itself if you use `@v1`, but the AWS setup only changes when you apply it.
 
-**To hear about new versions,** let Dependabot open a pull request for each one. Add this to your setup repo as `.github/dependabot.yml`:
+To hear about new versions, let Dependabot open a pull request for each one. Add this to your setup repo as `.github/dependabot.yml`:
 
 ```yaml
 version: 2
@@ -229,8 +229,8 @@ An AWS account can hold only one login provider for GitHub Actions. If yours alr
 create_github_provider = false
 ```
 
-- **Check its audience.** The existing provider must allow `sts.amazonaws.com`, or the workflow can't log in to AWS.
-- **Don't switch to `false` later.** If previewlet created the provider, Terraform would delete it, and every project that uses it would lose access.
+- The existing provider must allow `sts.amazonaws.com`, or the workflow can't log in to AWS.
+- Don't switch to `false` later. If previewlet created the provider, Terraform would delete it, and every project that uses it would lose access.
 
 ## Removing things
 
@@ -238,7 +238,12 @@ create_github_provider = false
 
 Close its open pull requests first, so their previews are deleted. Then remove it from `applied_repos` and run `terraform apply`.
 
-This also removes the repo's expiry rule and deploy role. **Any previews still in the bucket stay public and never expire.** To delete them yourself, run this from the folder with your `main.tf`:
+This also removes the repo's expiry rule and deploy role.
+
+> [!WARNING]
+> Any previews still in the bucket stay public and never expire.
+
+To delete them yourself, run this from the folder with your `main.tf`:
 
 ```sh
 aws s3 rm "s3://$(terraform output -raw bucket_name)/my-site/" --recursive
@@ -248,7 +253,10 @@ aws s3 rm "s3://$(terraform output -raw bucket_name)/my-site/" --recursive
 
 If other projects log in to AWS from GitHub Actions, check first whether they use the login provider previewlet created. This deletes it.
 
-Close every open pull request that has a preview, or a new push could upload files again while you're removing things. AWS won't delete a bucket that still has files in it, so empty it next. **This deletes every preview.**
+Close every open pull request that has a preview, or a new push could upload files again while you're removing things. AWS won't delete a bucket that still has files in it, so empty it next.
+
+> [!CAUTION]
+> This deletes every preview.
 
 ```sh
 aws s3 rm "s3://$(terraform output -raw bucket_name)" --recursive
