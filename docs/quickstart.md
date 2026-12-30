@@ -12,7 +12,10 @@ Steps 1 to 3 set up AWS, once. Steps 4 and 5 are for each repo.
 
 ## 📝 1. Write your Terraform file
 
-Make a new **private** repo just for this setup, such as `previewlet-aws`. [Why a separate repo?](guide.md#where-to-keep-your-terraform) Add this `.gitignore`:
+> [!TIP]
+> Make a new **private** repo just for this setup, such as `previewlet-aws`. [Why a separate repo?](guide.md#where-to-keep-your-terraform)
+
+Add this `.gitignore`:
 
 ```
 .terraform/

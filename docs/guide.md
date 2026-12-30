@@ -154,12 +154,16 @@ Heavy traffic to a preview could cost you money, so set up a [budget alert](http
 
 Keep it in its own private repo. The repos that get previews only need their settings and a workflow:
 
-```
-previewlet-aws (private)         my-site, my-docs, ...
-  main.tf                          preview.yml
-     │ terraform apply                │ upload previews
-     ▼                                ▼
-  AWS: previews bucket, CloudFront, one role per repo
+```mermaid
+flowchart TB
+  setup["<b>previewlet-aws</b> (private)<br/>main.tf"]
+  sites["<b>Your site repos</b><br/>preview.yml"]
+  subgraph aws["AWS"]
+    direction LR
+    roles["A role for each repo"] --> bucket["Previews bucket"] --> cdn["CloudFront"]
+  end
+  setup -->|terraform apply| aws
+  sites -->|upload previews| aws
 ```
 
 - **One setup serves every repo**, so it doesn't belong inside any one of them.
