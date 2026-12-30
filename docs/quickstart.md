@@ -106,7 +106,7 @@ More in the [DNS tips](guide.md#domain-and-dns).
 terraform apply
 ```
 
-This waits until AWS sees the record from step 2. When it's done, add a second CNAME record:
+This waits until AWS sees the record from step 2, which can take up to 30 minutes, and then a few more for CloudFront. When it's done, add a second CNAME record:
 
 | Field | Value |
 |---|---|
@@ -114,7 +114,7 @@ This waits until AWS sees the record from step 2. When it's done, add a second C
 | Host | `*.preview`, so it covers `*.preview.example.com` |
 | Value | The `cloudfront_domain` output |
 
-✅ **Check it:** open `https://test.preview.example.com`. A 404 means it's working, because there's no preview there yet.
+✅ **Check it:** open `https://pr-1-test.preview.example.com`. "Preview not found" means it's working, because there's no preview there yet.
 
 > [!IMPORTANT]
 > Back up `terraform.tfstate`, and don't commit it. Without it, Terraform can't [update or remove](guide.md#the-state-file) your setup.
