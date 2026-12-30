@@ -24,6 +24,14 @@ Each repo in `applied_repos` has:
 
 To add a repo later, add it here and run `terraform apply` again.
 
+For each new repo, the plan should add 2 things (a role and its policy), change the expiry rules, and destroy nothing. The change can look like Terraform is renaming a repo you already have:
+
+```
+~ id = "my-site" -> "a-new-site"
+```
+
+It isn't. Terraform sorts the repos alphabetically and compares the rules by position, so a new name can push the others down the list. The existing repo's rule shows up as added further down the plan. For a single-page app, the router changes too.
+
 The tags in the quickstart's `provider` block make these resources easy to find in AWS, and in your bill if you turn them on as cost allocation tags.
 
 ### GitHub Action
