@@ -1,14 +1,16 @@
 # Quickstart
 
-You need:
+**You need:**
 
-- An AWS account, and the `aws` CLI signed in to it with permission to create S3, CloudFront, ACM and IAM resources
-- [Terraform](https://developer.hashicorp.com/terraform/install) 1.10 or later, plus `gh` and `jq`
-- A domain whose DNS records you can edit
+- ☁️ An AWS account, and a login for it that can create S3, CloudFront, ACM and IAM resources
+- 🏗️ [Terraform](https://developer.hashicorp.com/terraform/install) 1.10 or later
+- 🌐 A domain whose DNS records you can edit
+
+**Optional:** the commands below also use `gh` and `jq`, but previewlet doesn't need them. Without them, get `github_subject` from the [GitHub API](https://docs.github.com/en/rest/actions/oidc), read the role ARN from `terraform output -json roles`, and add the settings on GitHub under **Settings → Secrets and variables → Actions**.
 
 Steps 1 to 3 set up AWS, once. Steps 4 and 5 are for each repo.
 
-## 1. Write your Terraform file
+## 📝 1. Write your Terraform file
 
 Make a new folder, anywhere you like, with this `main.tf`:
 
@@ -62,7 +64,7 @@ gh api repos/octo-org/my-site/actions/oidc/customization/sub --jq .sub_claim_pre
 
 If the AWS account already lets GitHub Actions log in, [change one setting](guide.md#aws-accounts-that-already-use-github-actions) first.
 
-## 2. Create the certificate
+## 🔒 2. Create the certificate
 
 ```sh
 terraform init
@@ -77,7 +79,7 @@ Add a CNAME record to your DNS from the `acm_domain_validations` output, and kee
 |---|---|
 | `resource_record_name` | `resource_record_value` |
 
-## 3. Create everything else
+## 🚀 3. Create everything else
 
 ```sh
 terraform apply
@@ -89,11 +91,12 @@ This waits until AWS sees the record from step 2. When it's done, add a second C
 |---|---|
 | `*.preview.example.com` | The `cloudfront_domain` output |
 
-To check it, open `https://test.preview.example.com`. A 404 means it's working, because there's no preview there yet.
+✅ **Check it:** open `https://test.preview.example.com`. A 404 means it's working, because there's no preview there yet.
 
-**Back up `terraform.tfstate`, and don't commit it.** Without it, Terraform can't [update or remove](guide.md#the-state-file) your setup.
+> [!IMPORTANT]
+> Back up `terraform.tfstate`, and don't commit it. Without it, Terraform can't [update or remove](guide.md#the-state-file) your setup.
 
-## 4. Add the settings to your repo
+## 🔑 4. Add the settings to your repo
 
 Run these from the folder with your `main.tf`, with your own repo, region and domain:
 
@@ -108,7 +111,7 @@ gh variable set PREVIEWLET_AWS_REGION --repo "$REPO" --body us-east-2
 gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
 ```
 
-## 5. Add the workflow to your repo
+## ⚙️ 5. Add the workflow to your repo
 
 Save this as `.github/workflows/preview.yml`. Change the build, and set `site-dir` to the folder it creates:
 
@@ -150,6 +153,6 @@ jobs:
           site-dir: dist
 ```
 
-Open a pull request with this file. When the workflow finishes, it comments the preview URL.
+🎉 **Open a pull request with this file.** When the workflow finishes, it comments the preview URL.
 
 For everything else, such as single-page apps, costs and removing it, see the [guide](guide.md).
