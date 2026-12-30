@@ -10,11 +10,26 @@ Pull request 42 in my-site
   → closing the pull request deletes it
 ```
 
-- **No servers to run.** You pay AWS only for storage and traffic, and small sites should fit CloudFront's free allowance.
-- **One setup for all your repos.** Each repo can only change its own previews.
-- **Nothing to clone.** AWS is set up by a Terraform module, and each repo uses a GitHub Action.
+**New here?** Start with the [quickstart](#quickstart). For settings and details, see the [guide](docs/guide.md).
 
 > **Previews are public, even for private repos.** Anyone who has or guesses the URL can open one. Search engines are asked not to list them, but don't put anything in a preview that you wouldn't publish.
+
+## What it does
+
+- **A live URL for every pull request**, commented on the pull request and updated on every push.
+- **Cleans up after itself.** Closing a pull request deletes its preview, and old ones expire if that's ever missed.
+- **Works with any static site**, such as plain HTML, Vite, Astro, or a Next.js static export.
+- **Supports [single-page apps](docs/guide.md#single-page-apps)**, so paths like `/users/42` load the app.
+- **One AWS setup for all your repos**, and each repo can only change its own previews.
+- **No servers, and no AWS keys stored in GitHub.** You pay AWS only for storage and traffic, and small sites should fit [CloudFront's free allowance](docs/guide.md#costs).
+- **Nothing to clone.** AWS is set up by a Terraform module, and each repo uses a GitHub Action.
+
+## What it doesn't do
+
+- **Run a server.** Server-rendered pages, API routes and databases won't work. A preview can still call an API that's hosted somewhere else, if that API allows it.
+- **Keep previews private.** There's no password or login.
+- **Preview pull requests from forks or Dependabot.** GitHub doesn't give them the secrets they'd need.
+- **Host your real site.** Previews are temporary, and aren't cached for speed.
 
 ## Why I built it
 
