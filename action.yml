@@ -1,6 +1,10 @@
 name: previewlet
 description: Gives each pull request its own preview URL, hosted on your own AWS account.
 
+branding:
+  icon: eye
+  color: purple
+
 inputs:
   role-arn:
     description: This repo's deploy role, from the Terraform "roles" output.
