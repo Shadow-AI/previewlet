@@ -8,6 +8,7 @@ on:
       - '**'
       - '!infra/**'
       - '!README.md'
+      - '!docs/**'
       - '!LICENSE'
       - '!.github/**'
       - '.github/workflows/preview.yml'
