@@ -223,4 +223,6 @@ jobs:
 
 🎉 **Open a pull request with this file.** When the workflow finishes, it comments the preview URL.
 
+**Private repo?** You can make its preview URLs [hard to guess](guide.md#hard-to-guess-urls).
+
 For everything else, such as single-page apps, costs and removing it, see the [guide](guide.md).
