@@ -8,7 +8,7 @@ variable "applied_repos" {
   validation {
     condition = alltrue(
       # [for repo in var.applied_repos: repo["expiry_days"] > 0 ? true : false] # older more readable loop
-      [for repo in var.applied_repos : repo.expiry_days > 0]
+      [for repo in var.applied_repos : repo.expiry_days > 0 && floor(repo.expiry_days) == repo.expiry_days]
     )
     error_message = "expiry_days must be a whole number > 0"
   }
