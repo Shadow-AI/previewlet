@@ -123,7 +123,15 @@ Each run uploads in two steps:
 
 ## Using it with agents
 
-Several agents can each build a version on their own branch, and you compare the live URLs. GitHub Actions does the building and uploading, so an agent never needs AWS credentials or Terraform.
+There are two ways to use an agent, and they need different access.
+
+### Setting up previewlet
+
+An agent can do the setup with the [setup skill](../skills/previewlet-setup/SKILL.md). Run it on your own computer, where it uses your AWS login, and approve each change yourself. Any agent can read the file. To install it for Claude Code, copy the `previewlet-setup` folder to `~/.claude/skills/`.
+
+### Building sites
+
+Several agents can each build a version on their own branch, and you compare the live URLs. GitHub Actions does the building and uploading, so these agents never need AWS credentials or Terraform.
 
 Give the agent:
 

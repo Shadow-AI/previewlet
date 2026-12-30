@@ -48,6 +48,8 @@ I often want to build several versions of the same thing and compare them live. 
 
 **[Set it up →](docs/quickstart.md)**
 
+🤖 **Have an agent?** Point it at the [setup skill](skills/previewlet-setup/SKILL.md), and it will walk you through it.
+
 ## License
 
 [MIT](LICENSE)
