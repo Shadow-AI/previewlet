@@ -1,5 +1,15 @@
 # Quickstart
 
+> [!TIP]
+> **Using an agent?** Install the [setup skill](../skills/previewlet-setup/SKILL.md), and it will do these steps with you, asking before each change. For Claude Code:
+>
+> ```sh
+> mkdir -p ~/.claude/skills/previewlet-setup
+> curl -fsSL https://raw.githubusercontent.com/Shadow-AI/previewlet/main/skills/previewlet-setup/SKILL.md -o ~/.claude/skills/previewlet-setup/SKILL.md
+> ```
+>
+> Then ask it to "set up previewlet". For other agents, give them the link to the skill.
+
 **You need:**
 
 - ☁️ An AWS account, and a login for it that can create S3, CloudFront, ACM and IAM resources

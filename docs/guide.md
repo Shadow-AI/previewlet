@@ -135,7 +135,7 @@ There are two ways to use an agent, and they need different access.
 
 ### Setting up previewlet
 
-An agent can do the setup with the [setup skill](../skills/previewlet-setup/SKILL.md). Run it on your own computer, where it uses your AWS login, and approve each change yourself. Any agent can read the file. To install it for Claude Code, copy the `previewlet-setup` folder to `~/.claude/skills/`.
+An agent can do the setup with the [setup skill](../skills/previewlet-setup/SKILL.md). Run it on your own computer, where it uses your AWS login, and approve each change yourself. Any agent can read the file. The [quickstart](quickstart.md) shows how to install it for Claude Code.
 
 ### Building sites
 
