@@ -35,6 +35,13 @@ You don't need a copy of this repo. Make a new folder, anywhere you like, with t
 ```hcl
 provider "aws" {
   region = "us-east-2"
+
+  default_tags {
+    tags = {
+      Project   = "previewlet"
+      ManagedBy = "terraform"
+    }
+  }
 }
 
 module "previewlet" {
@@ -42,7 +49,7 @@ module "previewlet" {
 
   domain = "preview.example.com"
   applied_repos = {
-    my-site = {
+    "my-site" = {
       expiry_days    = 7
       github_subject = "repo:octo-org@1/my-site@2"
     }
@@ -67,7 +74,7 @@ output "roles" {
 }
 ```
 
-Change the region, the domain and the repos to your own. To get a repo's `github_subject`, run:
+Change the region, the domain and the repos to your own. The tags make these resources easy to find in AWS, and in your bill if you turn them on as cost allocation tags. To get a repo's `github_subject`, run:
 
 ```sh
 gh api repos/octo-org/my-site/actions/oidc/customization/sub --jq .sub_claim_prefix
@@ -112,7 +119,12 @@ To check it, open `https://test.preview.example.com`. A 404 means it's working, 
 
 ### Keep the state file safe
 
-Terraform records what it created in `terraform.tfstate`, on your computer. Without it, Terraform can't update or remove your setup. Back it up, and don't commit it, because it can contain sensitive values.
+Terraform records what it created in `terraform.tfstate`, on your computer. Without it, Terraform can't update or remove your setup. Back it up, and don't commit it, because it can contain sensitive values. If the folder is in a git repo, add this to its `.gitignore`:
+
+```
+.terraform/
+*.tfstate*
+```
 
 ### Updating it later
 
@@ -299,7 +311,7 @@ aws s3 rm "s3://$(terraform output -raw bucket_name)/my-site/" --recursive
 
 If other projects log in to AWS from GitHub Actions, check first whether they use the login provider previewlet created. This deletes it.
 
-AWS won't delete a bucket that still has files in it, so empty it first. **This deletes every preview.**
+Close every open pull request that has a preview, or a new push could upload files again while you're removing things. AWS won't delete a bucket that still has files in it, so empty it next. **This deletes every preview.**
 
 ```sh
 aws s3 rm "s3://$(terraform output -raw bucket_name)" --recursive
