@@ -26,6 +26,7 @@ I often want to build several versions of the same thing and compare them live. 
 | 📦 **Any static site** | HTML, Vite, Astro, [Next.js export](docs/guide.md#page-addresses), [single-page apps](docs/guide.md#single-page-apps) |
 | 🗂️ **Many repos, one setup** | Each repo can only change its own previews |
 | 🔑 **No stored AWS keys** | GitHub gets a short-lived login for each run |
+| 🎲 **Hard-to-guess URLs** | [Optional](docs/guide.md#hard-to-guess-urls), for private repos |
 | 💸 **No servers** | Small sites should fit [CloudFront's free allowance](docs/guide.md#costs) |
 | 🤖 **Good with agents** | They only need GitHub, [not AWS](docs/guide.md#using-it-with-agents) |
 

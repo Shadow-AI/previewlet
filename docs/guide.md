@@ -44,6 +44,7 @@ The tags in the quickstart's `provider` block make these resources easy to find 
 | `region` | The region in your `main.tf` |
 | `site-dir` | The folder to upload, from the repo root. It must contain an `index.html` |
 | `name` | Optional. The repo's key in `applied_repos`, if it differs from the [GitHub name](#repo-names) |
+| `url-key` | Optional. A secret that makes preview URLs [hard to guess](#hard-to-guess-urls) |
 | `github-token` | Optional. The token used to comment. The default is the workflow's own |
 
 - Everything in `site-dir` becomes public, except [hidden files](#hidden-files).
@@ -69,6 +70,8 @@ The name becomes part of the preview URL, so it can only use lowercase letters, 
 name: my-site
 ```
 
+With [hard-to-guess URLs](#hard-to-guess-urls), keep the name to 41 characters, because the code takes up some of the space.
+
 The deploy role can only write to the folder named after the key. If the workflow uses a different name, the upload fails with "Access Denied".
 
 ## Domain and DNS
@@ -84,6 +87,79 @@ The deploy role can only write to the folder named after the key. If the workflo
 ### Who can see them
 
 Anyone who has or guesses the URL can open a preview, even if the repo is private. Search engines are asked not to list them. Previews are also temporary and not cached for speed, so don't use one to host a real site.
+
+### Hard-to-guess URLs
+
+Preview URLs normally follow a pattern, so someone who knows one can guess the others. If your repo is private, you can add a code to each URL:
+
+```
+https://pr-24-my-site.preview.example.com               without a key
+https://pr-24--k7x2m9qa4t-my-site.preview.example.com   with a key
+```
+
+This isn't a password. Anyone with the link can still open the preview, and the URL still shows the repo's name, unless you [use a nickname](#hide-the-repos-name). It doesn't help on a public repo, where anyone can read the URL in the pull request's comment.
+
+To turn it on:
+
+1. [Update your AWS setup](#updating) to `v1.1.0` or later. On an older version, URLs with a code show "Preview not found".
+2. Give the repo a random key. You don't need to keep a copy:
+
+   ```sh
+   openssl rand -hex 32 | gh secret set PREVIEWLET_URL_KEY --repo octo-org/my-site
+   ```
+
+3. Add it to the previewlet step in `preview.yml`:
+
+   ```yaml
+   url-key: ${{ secrets.PREVIEWLET_URL_KEY }}
+   ```
+
+The action works out the code from the key, the repo's name and the pull request's number, so a pull request keeps the same URL each time you push.
+
+- Pull requests that are already open switch over the next time their preview runs, and the old copy is deleted. Until then, the old URL still works. To switch one without a push, close and reopen it.
+- If you change or remove the key, open pull requests get new URLs the same way. Copies at the old URLs with a code stay up until they expire.
+
+### Hide the repo's name
+
+Preview URLs include the repo's name, so sharing one tells people what a private repo is called. You can use a nickname instead:
+
+```
+https://pr-24-my-site.preview.example.com    the repo's name
+https://pr-24-blue-fox.preview.example.com   a nickname
+```
+
+This only changes the URL. The page itself may still name the project, and the pull request's number can still be guessed unless you also use [a key](#hard-to-guess-urls).
+
+1. In your `main.tf`, use the nickname as the key in `applied_repos`, then run `terraform apply`. It follows the same rules as any other [repo name](#repo-names). Keep `github_subject` as it is, because that's how AWS knows the real repo:
+
+   ```hcl
+   "blue-fox" = {
+     expiry_days    = 7
+     github_subject = "repo:octo-org@1/my-site@2"
+   }
+   ```
+
+2. Add the settings to the real repo. The quickstart's loop can't do this, because it looks for a repo called `blue-fox`. Change the first four lines, then run this from the folder with your `main.tf`:
+
+   ```sh
+   NAME=blue-fox
+   REPO=octo-org/my-site
+   REGION=us-east-2
+   DOMAIN=preview.example.com
+
+   gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$REPO" --body "$(terraform output -json roles | jq -r --arg name "$NAME" '.[$name]')"
+   gh variable set PREVIEWLET_BUCKET_NAME --repo "$REPO" --body "$(terraform output -raw bucket_name)"
+   gh variable set PREVIEWLET_AWS_REGION --repo "$REPO" --body "$REGION"
+   gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body "$DOMAIN"
+   ```
+
+3. Add the nickname to the previewlet step in `preview.yml`:
+
+   ```yaml
+   name: blue-fox
+   ```
+
+If the repo already has previews, close its open pull requests before you start. Changing the key replaces the repo's AWS role and removes the old name's expiry rule, so anything left under the old name [stays public](#remove-a-repo) until you delete it. Reopen the pull requests once all three steps are done.
 
 ### Which pull requests get a preview
 

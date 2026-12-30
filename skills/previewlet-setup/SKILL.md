@@ -43,13 +43,14 @@ Then follow quickstart steps 1 to 3, with these checks:
 
 ## Add a repo
 
-Ask how the site is built, which folder the build creates, and whether it's a single-page app. Check the repo first, because it often has the answers.
+Ask how the site is built, which folder the build creates, and whether it's a single-page app. Check the repo first, because it often has the answers. If the repo is private, also ask whether they want [hard-to-guess URLs](https://github.com/Shadow-AI/previewlet/blob/main/docs/guide.md#hard-to-guess-urls) or a [nickname](https://github.com/Shadow-AI/previewlet/blob/main/docs/guide.md#hide-the-repos-name) in place of the repo's name.
 
 1. Add the repo to `applied_repos`. Get its `github_subject` with the quickstart's command. Set `spa = true` for a single-page app.
 2. Plan and apply. Each new repo should add 2 things, change the expiry rules, and destroy nothing. The rules can look like an existing repo is being renamed, which is [harmless](https://github.com/Shadow-AI/previewlet/blob/main/docs/guide.md#terraform-module). For a single-page app, the router changes too. If the plan shows no changes, the repo is already applied, so go on to its settings.
-3. Compare the repo's settings with the Terraform outputs, because they may still point to an old setup. A secret's value can't be read, so replace the role ARN if you're not sure of it. Set the values for this repo only, using the four `gh` lines inside the loop in quickstart step 4. The full loop rewrites the settings of every repo in `applied_repos`, so only use it when they all need it.
+3. Compare the repo's settings with the Terraform outputs, because they may still point to an old setup. A secret's value can't be read, so replace the role ARN if you're not sure of it. Set the values for this repo only, using the four `gh` lines inside the loop in quickstart step 4. The full loop rewrites the settings of every repo in `applied_repos`, so only use it when they all need it. If the key is a nickname, use the guide's commands, which set the real repo.
 4. If the repo has no previewlet workflow yet, add `.github/workflows/preview.yml` from quickstart step 5, on a new branch, with the repo's real build and `site-dir`. If the key isn't the GitHub name, add the `name` input too.
-5. Open a pull request, or re-run the preview on one that's already open. Wait for the workflow, and open the URL it comments.
+5. For hard-to-guess URLs, follow the guide's steps. Check that `ref` in `main.tf` is `v1.1.0` or later and applied before you add `url-key`. Run `gh secret list` first, and don't replace a `PREVIEWLET_URL_KEY` that's already there, because that changes the URLs of open pull requests. Pipe the key straight into `gh secret set`, so it's never shown.
+6. Open a pull request, or re-run the preview on one that's already open. Wait for the workflow, and open the URL it comments.
 
 Don't merge the pull request. Give the user the preview URL and let them decide.
 
@@ -62,6 +63,8 @@ Don't merge the pull request. Give the user the preview URL and let them decide.
 | The full apply waits on the certificate | The DNS record is wrong. Check for a doubled domain, like `preview.example.com.example.com` |
 | The GitHub login provider already exists | Set `create_github_provider = false`, but only if previewlet didn't create it |
 | The workflow can't assume the role | The `github_subject` is wrong, or the repo's settings are missing or out of date |
+| "The url-key input is empty" | The repo has no `PREVIEWLET_URL_KEY` secret, or the workflow uses a different name |
+| A URL with a code shows "Preview not found" | The AWS setup is older than `v1.1.0`. Update it and apply |
 | The upload gives `Access Denied` | The workflow's name for the repo doesn't match its key in `applied_repos` |
 
 If a fix isn't clear, stop and show the user the error. Don't delete or recreate AWS resources to get past it.
