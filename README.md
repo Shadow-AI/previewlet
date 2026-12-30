@@ -16,6 +16,18 @@ Pull request 42 in my-site
 
 > **Previews are public, even for private repos.** Anyone who has or guesses the URL can open one. Search engines are asked not to list them, but don't put anything in a preview that you wouldn't publish.
 
+## Why I built it
+
+I often want to build several versions of the same thing, look at them side by side, and keep improving the best one. For example, to compare three mocks of a page, I open a pull request for each and get three live URLs:
+
+```
+https://pr-12-my-site.preview.example.com   mock A
+https://pr-13-my-site.preview.example.com   mock B
+https://pr-14-my-site.preview.example.com   mock C
+```
+
+They all stay up at the same time, and each one updates when I push to it. When I've picked one, I merge it and close the others, and their previews are deleted.
+
 ## Quickstart
 
 You need:
