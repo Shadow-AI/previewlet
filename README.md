@@ -1,10 +1,91 @@
 # previewlet
 
-Gives every pull request its own preview URL, hosted on your own AWS account with S3 and CloudFront. This is a work in progress.
+Gives every pull request its own preview URL, hosted on your own AWS account with S3 and CloudFront. It works with static sites: anything that builds to a folder of files.
+
+```
+Pull request 42 in my-site
+  → GitHub Actions builds the site
+  → uploads it to a private S3 bucket, in my-site/pr-42/
+  → CloudFront serves it at https://pr-42-my-site.preview.example.com
+  → closing the pull request deletes it
+```
+
+There are no servers to run, and one setup serves all your repos.
+
+> **Previews are public, even for private repos.** Anyone who has or guesses the URL can open one. Search engines are asked not to list them, but don't put anything in a preview that you wouldn't publish.
+
+## AWS setup
+
+Do this once.
+
+### 1. Get ready
+
+You need:
+
+- An AWS account, and the `aws` CLI signed in to it with permission to create S3, CloudFront, ACM and IAM resources
+- [Terraform](https://developer.hashicorp.com/terraform/install) 1.10 or later, plus `gh` and `jq`
+- A domain whose DNS records you can edit
+
+Previews can set cookies for the whole domain they're on. If your real site has logins, use a separate domain for previews.
+
+### 2. Fill in your settings
+
+```sh
+git clone https://github.com/Shadow-AI/previewlet
+cd previewlet/infra
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Edit `terraform.tfvars`. To get a repo's `github_subject`, run:
+
+```sh
+gh api repos/octo-org/my-site/actions/oidc/customization/sub --jq .sub_claim_prefix
+```
+
+### 3. Create the certificate
+
+Do this on its own first. A full `terraform apply` waits for the certificate's DNS record, but doesn't show you the record until it's finished.
+
+```sh
+terraform init
+terraform apply -target=aws_acm_certificate.custom_domain
+```
+
+Terraform warns that `-target` isn't for routine use. That's fine here.
+
+Add a CNAME record to your DNS from the `acm_domain_validations` output:
+
+| Record | Value |
+|---|---|
+| `resource_record_name` | `resource_record_value` |
+
+Keep this record. AWS also uses it to renew the certificate.
+
+### 4. Create everything else
+
+```sh
+terraform apply
+```
+
+Then add a second CNAME record, so every preview address goes to CloudFront:
+
+| Record | Value |
+|---|---|
+| `*.preview.example.com` | The `cloudfront_domain` output |
+
+If your DNS is on Cloudflare, set both records to "DNS only".
+
+To check it, open `https://test.preview.example.com`. A 404 means it's working, because there's no preview there yet.
+
+### Keep the state file safe
+
+Terraform records what it created in `terraform.tfstate`, on your computer. Without it, Terraform can't update or remove your setup. Back it up, and don't commit it, because it can contain sensitive values.
 
 ## GitHub repo setup
 
 ### 1. Add the settings
+
+The repo must be in `applied_repos` in `terraform.tfvars`. If you add it later, run `terraform apply` again.
 
 Each repo that gets previews needs four values:
 
@@ -147,3 +228,34 @@ Each run uploads in two steps:
 
 1. `aws s3 cp --recursive` re-uploads every file, even unchanged ones. This restarts the expiry clock on each file.
 2. `aws s3 sync --delete` removes files in that PR's folder that are no longer in the new build.
+
+### Costs
+
+There's nothing to pay per hour, only for what you use. CloudFront's [always-free allowance](https://aws.amazon.com/cloudfront/getting-started/) covers 1 TB and 10 million requests a month, plus 2 million function runs. Each request runs the router function once, so you'd reach that last limit first. S3 charges a small amount for storage and uploads.
+
+Heavy traffic to a preview could cost you money, so set up a [budget alert](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
+
+## Removing things
+
+### Remove a repo
+
+Close its open pull requests first, so their previews are deleted. Then remove it from `applied_repos` and run `terraform apply`.
+
+This also removes the repo's expiry rule and deploy role. **Any previews still in the bucket stay public and never expire.** To delete them yourself, run this from `infra/`:
+
+```sh
+aws s3 rm "s3://$(terraform output -raw bucket_name)/my-site/" --recursive
+```
+
+### Remove everything
+
+If other projects log in to AWS from GitHub Actions, check first whether they use the login provider previewlet created. This deletes it.
+
+AWS won't delete a bucket that still has files in it, so empty it first. **This deletes every preview.**
+
+```sh
+aws s3 rm "s3://$(terraform output -raw bucket_name)" --recursive
+terraform destroy
+```
+
+Then delete the two DNS records, and the workflow and `PREVIEWLET_` settings in each repo.
