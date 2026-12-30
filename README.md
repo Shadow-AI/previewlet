@@ -151,7 +151,7 @@ jobs:
           site-dir: dist
 ```
 
-- **`site-dir`** is the folder to upload, from the repo root. It must contain an `index.html`, and **everything in it becomes public** except `.git`.
+- **`site-dir`** is the folder to upload, from the repo root. It must contain an `index.html`, and **everything in it becomes public**, except [hidden files](#hidden-files).
 - **Keep `closed` in `types`.** That run deletes the preview.
 - **The preview URL** is commented on the pull request, and later pushes update the same comment. Later steps can also use it: give the previewlet step an `id`, such as `preview`, and read `steps.preview.outputs.url`.
 
@@ -222,9 +222,15 @@ paths:
 - **Undoing the changes can skip the cleanup.** If a pull request ends up changing only ignored files, its preview stays up until it expires.
 - **Don't make the preview job a required check.** When it's skipped, GitHub waits for it forever and blocks the merge.
 
-### How uploads work
+### Hidden files
 
-The action never uploads `.git`. Other hidden files, like `.env`, are uploaded, but the router gives a 404 for any path with a part that starts with a dot, except `.well-known`.
+Files and folders that start with a dot, like `.git` and `.env`, are never uploaded, at any depth. The router also gives a 404 for them. The one exception is `.well-known` at the top of the site folder, which is meant to be public.
+
+### Updates
+
+The action and the router update separately. Changing the action's version doesn't change the router: pull the latest code and run `terraform apply` for that.
+
+### How uploads work
 
 Each run uploads in two steps:
 
