@@ -208,6 +208,19 @@ terraform apply
 
 The action updates by itself if you use `@v1`, but the AWS setup only changes when you apply it.
 
+**To hear about new versions,** let Dependabot open a pull request for each one. Add this to your setup repo as `.github/dependabot.yml`:
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: terraform
+    directory: /
+    schedule:
+      interval: weekly
+```
+
+After merging one, run the two commands above. Keep `ref` on a full version like `v1.0.0`, not `v1`, so your AWS setup never changes by surprise.
+
 ### AWS accounts that already use GitHub Actions
 
 An AWS account can hold only one login provider for GitHub Actions. If yours already has one, `terraform apply` fails because it already exists. Add this to the `previewlet` module in your `main.tf` to use the existing one:
