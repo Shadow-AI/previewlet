@@ -4,7 +4,9 @@ Gives every pull request its own preview URL, hosted on your own AWS account wit
 
 ## GitHub repo setup
 
-The workflow needs five values in each repo that gets previews:
+### 1. Add the settings
+
+Each repo that gets previews needs four values:
 
 | Name | Type | Value |
 |---|---|---|
@@ -12,7 +14,6 @@ The workflow needs five values in each repo that gets previews:
 | `PREVIEWLET_BUCKET_NAME` | Variable | The `bucket_name` output |
 | `PREVIEWLET_AWS_REGION` | Variable | The same as `aws_region` in `terraform.tfvars` |
 | `PREVIEWLET_DOMAIN` | Variable | The same as `domain` in `terraform.tfvars` |
-| `PREVIEWLET_SITE_DIR` | Variable | The folder to upload, from the repo root, e.g. `dist` |
 
 After `terraform apply`, run these from `infra/`, with your own repo and domain:
 
@@ -25,12 +26,53 @@ gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
 gh variable set PREVIEWLET_BUCKET_NAME --repo "$REPO" --body "$BUCKET"
 gh variable set PREVIEWLET_AWS_REGION --repo "$REPO" --body us-east-2
 gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
-gh variable set PREVIEWLET_SITE_DIR --repo "$REPO" --body dist
 ```
 
-The site folder must contain an `index.html`. If a build creates the folder, add the build steps to `preview.yml` before the folder check.
+### 2. Add the workflow
 
-The workflow comments the preview URL on the pull request, and updates that comment on later pushes.
+Save this as `.github/workflows/preview.yml` in that repo:
+
+```yaml
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, closed, synchronize, reopened]
+
+permissions:
+  id-token: write # log in to AWS
+  contents: read
+  pull-requests: write # comment the preview URL
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Replace this with your own build, or delete it if there isn't one.
+      - name: build
+        if: github.event.action != 'closed'
+        run: |
+          npm ci
+          npm run build
+
+      - uses: Shadow-AI/previewlet@v1
+        with:
+          role-arn: ${{ secrets.PREVIEWLET_AWS_ROLE_ARN }}
+          bucket: ${{ vars.PREVIEWLET_BUCKET_NAME }}
+          domain: ${{ vars.PREVIEWLET_DOMAIN }}
+          region: ${{ vars.PREVIEWLET_AWS_REGION }}
+          site-dir: dist
+```
+
+- **`site-dir`** is the folder to upload, from the repo root. It must contain an `index.html`, and **everything in it becomes public** except `.git`.
+- **Keep `closed` in `types`.** That run deletes the preview.
+- **The preview URL** is commented on the pull request, and later pushes update the same comment. Later steps can also use it: give the previewlet step an `id`, such as `preview`, and read `steps.preview.outputs.url`.
 
 ## Good to know
 
@@ -47,10 +89,10 @@ applied_repos = {
 }
 ```
 
-The name becomes part of the preview URL, so it can only use lowercase letters, numbers and dashes, up to 53 characters. If the GitHub name doesn't fit, like `My_Site`, pick one that does and tell the workflow:
+The name becomes part of the preview URL, so it can only use lowercase letters, numbers and dashes, up to 53 characters. If the GitHub name doesn't fit, like `My_Site`, pick one that does and add it to the previewlet step in `preview.yml`:
 
-```sh
-gh variable set PREVIEWLET_NAME --repo octo-org/My_Site --body my-site
+```yaml
+name: my-site
 ```
 
 The deploy role can only write to the folder named after the key. If the workflow uses a different name, the upload fails with "Access Denied".
@@ -84,7 +126,7 @@ create_github_provider = false
 
 Pull requests from forks and from Dependabot get no preview, because GitHub doesn't give them the repo's secrets.
 
-Every other pull request gets one, unless it only changes files that `preview.yml` ignores. Those are the `paths` lines that start with `!`:
+Every other pull request gets one. To skip those that only change files the site doesn't use, add `paths` under `pull_request` in `preview.yml`. Lines that start with `!` are ignored:
 
 ```yaml
 paths:
