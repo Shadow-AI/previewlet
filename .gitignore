@@ -8,7 +8,7 @@ crash.*.log
 *.tfstate.*
 *.tfplan
 
-# Your own settings. Commit terraform.tfvars.example instead.
+# Your own settings
 *.tfvars
 *.tfvars.json
 
