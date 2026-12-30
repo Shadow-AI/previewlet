@@ -2,10 +2,13 @@
 function handler(event) {
     const request = event.request;
 
-    // "pr-42-profile.preview.example.com" -> "pr-42-profile"
+    // "pr-42-my-site.preview.example.com" -> "pr-42-my-site"
     const name = request.headers.host.value.split('.')[0];
 
-    const match = name.match(/^(?<pr>pr-\d+)-(?<repo>.+)$/);
+    // A preview can have a secret code after its number: "pr-42--k7x2m9qa4t-my-site".
+    // The code becomes part of the folder name, so a wrong one finds no files.
+    // Repo names can't start with a dash, so "--" always means a code.
+    const match = name.match(/^(?<pr>pr-\d+(?:--[a-z0-9]{10})?)-(?<repo>[^-].*)$/);
 
     if (!match) {
         return { statusCode: 404, statusDescription: 'Not Found' };
@@ -45,7 +48,7 @@ function handler(event) {
         return redirect(`https://${request.headers.host.value}${request.uri}/${queryString(request.querystring)}`);
     }
 
-    // "/style.css" -> "/profile/pr-42/style.css"
+    // "/style.css" -> "/my-site/pr-42/style.css"
     request.uri = '/' + match.groups.repo + "/" + match.groups.pr + request.uri;
     return request;
 }

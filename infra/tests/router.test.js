@@ -21,6 +21,22 @@ const cases = [
     ['pr-42-my-site', '/', '/my-site/pr-42/index.html'],
     ['pr-7-site-v2', '/x.png', '/site-v2/pr-7/x.png'],
 
+    // A secret code after the PR number becomes part of the folder name
+    ['pr-42--k7x2m9qa4t-my-site', '/', '/my-site/pr-42--k7x2m9qa4t/index.html'],
+    ['pr-42--k7x2m9qa4t-my-site', '/style.css', '/my-site/pr-42--k7x2m9qa4t/style.css'],
+    ['pr-9--k7x2m9qa4t-app', '/users/42', '/app/pr-9--k7x2m9qa4t/index.html'],
+    ['pr-42--k7x2m9qa4t-my-site', '/.env', 404],
+
+    // A repo name that looks like a code is still a repo name
+    ['pr-42-k7x2m9qa4t-my-site', '/', '/k7x2m9qa4t-my-site/pr-42/index.html'],
+
+    // The code must be exactly 10 letters and numbers, with a repo name after it
+    ['pr-42--k7x2m9qa4-my-site', '/', 404],
+    ['pr-42--k7x2m9qa4tz-my-site', '/', 404],
+    ['pr-42--my-site', '/', 404],
+    ['pr-42--k7x2m9qa4t', '/', 404],
+    ['pr-42--k7x2m9qa4t-', '/', 404],
+
     // Single-page app: pages go to index.html, files don't
     ['pr-9-app', '/', '/app/pr-9/index.html'],
     ['pr-9-app', '/users/42', '/app/pr-9/index.html'],
