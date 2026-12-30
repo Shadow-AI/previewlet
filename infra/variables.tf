@@ -1,9 +1,5 @@
-variable "aws_region" {
-  description = "aws region name"
-  type        = string
-}
-
 variable "applied_repos" {
+  description = "The repos that get previews, by name"
   type = map(object({
     expiry_days    = optional(number, 3)
     github_subject = string # gh api repos/<OWNER>/<REPO>/actions/oidc/customization/sub --jq .sub_claim_prefix

@@ -10,8 +10,7 @@ mock_provider "aws" {
 }
 
 variables {
-  aws_region = "us-east-2"
-  domain     = "preview.example.com"
+  domain = "preview.example.com"
   applied_repos = {
     site = {
       expiry_days    = 30

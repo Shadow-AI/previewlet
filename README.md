@@ -28,19 +28,59 @@ You need:
 
 Previews can set cookies for the whole domain they're on. If your real site has logins, use a separate domain for previews.
 
-### 2. Fill in your settings
+### 2. Write your Terraform file
 
-```sh
-git clone https://github.com/Shadow-AI/previewlet
-cd previewlet/infra
-cp terraform.tfvars.example terraform.tfvars
+You don't need a copy of this repo. Make a new folder, anywhere you like, with this `main.tf`:
+
+```hcl
+provider "aws" {
+  region = "us-east-2"
+
+  default_tags {
+    tags = {
+      Project   = "previewlet"
+      ManagedBy = "terraform"
+    }
+  }
+}
+
+module "previewlet" {
+  source = "github.com/Shadow-AI/previewlet//infra?ref=v1.0.0"
+
+  domain = "preview.example.com"
+  applied_repos = {
+    "my-site" = {
+      expiry_days    = 7
+      github_subject = "repo:octo-org@1/my-site@2"
+    }
+  }
+}
+
+output "acm_domain_validations" {
+  value = module.previewlet.acm_domain_validations
+}
+
+output "cloudfront_domain" {
+  value = module.previewlet.cloudfront_domain
+}
+
+output "bucket_name" {
+  value = module.previewlet.bucket_name
+}
+
+output "roles" {
+  value     = module.previewlet.roles
+  sensitive = true
+}
 ```
 
-Edit `terraform.tfvars`. To get a repo's `github_subject`, run:
+Change the region, the domain and the repos to your own. The tags make these resources easy to find in AWS, and in your bill if you turn them on as cost allocation tags. To get a repo's `github_subject`, run:
 
 ```sh
 gh api repos/octo-org/my-site/actions/oidc/customization/sub --jq .sub_claim_prefix
 ```
+
+`expiry_days` is how long files stay after their last upload, if the pull request is never closed. It's 3 if you leave it out.
 
 ### 3. Create the certificate
 
@@ -48,7 +88,7 @@ Do this on its own first. A full `terraform apply` waits for the certificate's D
 
 ```sh
 terraform init
-terraform apply -target=aws_acm_certificate.custom_domain
+terraform apply -target=module.previewlet.aws_acm_certificate.custom_domain
 ```
 
 Terraform warns that `-target` isn't for routine use. That's fine here.
@@ -79,13 +119,29 @@ To check it, open `https://test.preview.example.com`. A 404 means it's working, 
 
 ### Keep the state file safe
 
-Terraform records what it created in `terraform.tfstate`, on your computer. Without it, Terraform can't update or remove your setup. Back it up, and don't commit it, because it can contain sensitive values.
+Terraform records what it created in `terraform.tfstate`, on your computer. Without it, Terraform can't update or remove your setup. Back it up, and don't commit it, because it can contain sensitive values. If the folder is in a git repo, add this to its `.gitignore`:
+
+```
+.terraform/
+*.tfstate*
+```
+
+### Updating it later
+
+Change `ref` to the new version, then run:
+
+```sh
+terraform init -upgrade
+terraform apply
+```
+
+The action updates by itself if you use `@v1`, but this part only changes when you apply it.
 
 ## GitHub repo setup
 
 ### 1. Add the settings
 
-The repo must be in `applied_repos` in `terraform.tfvars`. If you add it later, run `terraform apply` again.
+The repo must be in `applied_repos` in your `main.tf`. If you add it later, run `terraform apply` again.
 
 Each repo that gets previews needs four values:
 
@@ -93,10 +149,10 @@ Each repo that gets previews needs four values:
 |---|---|---|
 | `PREVIEWLET_AWS_ROLE_ARN` | Secret | That repo's ARN in the `roles` output |
 | `PREVIEWLET_BUCKET_NAME` | Variable | The `bucket_name` output |
-| `PREVIEWLET_AWS_REGION` | Variable | The same as `aws_region` in `terraform.tfvars` |
-| `PREVIEWLET_DOMAIN` | Variable | The same as `domain` in `terraform.tfvars` |
+| `PREVIEWLET_AWS_REGION` | Variable | The region in your `main.tf` |
+| `PREVIEWLET_DOMAIN` | Variable | The domain in your `main.tf` |
 
-After `terraform apply`, run these from `infra/`, with your own repo and domain:
+After `terraform apply`, run these from the folder with your `main.tf`, with your own repo, region and domain:
 
 ```sh
 REPO=octo-org/my-site
@@ -159,7 +215,7 @@ jobs:
 
 ### Repo names
 
-Each key in `applied_repos` (in `terraform.tfvars`) should be that repo's short name on GitHub:
+Each key in `applied_repos` should be that repo's short name on GitHub:
 
 ```hcl
 applied_repos = {
@@ -194,7 +250,7 @@ On a normal site, `/about` redirects to `/about/`, which loads `about/index.html
 
 ### AWS accounts that already use GitHub Actions
 
-An AWS account can hold only one login provider for GitHub Actions. If yours already has one, `terraform apply` fails because it already exists. Set this in `terraform.tfvars` to use the existing one:
+An AWS account can hold only one login provider for GitHub Actions. If yours already has one, `terraform apply` fails because it already exists. Add this to the `previewlet` module in your `main.tf` to use the existing one:
 
 ```hcl
 create_github_provider = false
@@ -245,7 +301,7 @@ Heavy traffic to a preview could cost you money, so set up a [budget alert](http
 
 Close its open pull requests first, so their previews are deleted. Then remove it from `applied_repos` and run `terraform apply`.
 
-This also removes the repo's expiry rule and deploy role. **Any previews still in the bucket stay public and never expire.** To delete them yourself, run this from `infra/`:
+This also removes the repo's expiry rule and deploy role. **Any previews still in the bucket stay public and never expire.** To delete them yourself, run this from the folder with your `main.tf`:
 
 ```sh
 aws s3 rm "s3://$(terraform output -raw bucket_name)/my-site/" --recursive
@@ -255,7 +311,7 @@ aws s3 rm "s3://$(terraform output -raw bucket_name)/my-site/" --recursive
 
 If other projects log in to AWS from GitHub Actions, check first whether they use the login provider previewlet created. This deletes it.
 
-AWS won't delete a bucket that still has files in it, so empty it first. **This deletes every preview.**
+Close every open pull request that has a preview, or a new push could upload files again while you're removing things. AWS won't delete a bucket that still has files in it, so empty it next. **This deletes every preview.**
 
 ```sh
 aws s3 rm "s3://$(terraform output -raw bucket_name)" --recursive
