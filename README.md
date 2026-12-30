@@ -18,7 +18,7 @@ Pull request 42 in my-site
 
 - **A live URL for every pull request**, commented on the pull request and updated on every push.
 - **Cleans up after itself.** Closing a pull request deletes its preview, and old ones expire if that's ever missed.
-- **Works with any static site**, such as plain HTML, Vite, Astro, or a Next.js static export.
+- **Works with any static site**, such as plain HTML, Vite, Astro, or a Next.js static export ([with one setting](docs/guide.md#page-addresses)).
 - **Supports [single-page apps](docs/guide.md#single-page-apps)**, so paths like `/users/42` load the app.
 - **One AWS setup for all your repos**, and each repo can only change its own previews.
 - **No servers, and no AWS keys stored in GitHub.** You pay AWS only for storage and traffic, and small sites should fit [CloudFront's free allowance](docs/guide.md#costs).

@@ -103,7 +103,7 @@ If the site is a single-page app, set `spa = true` for that repo in `applied_rep
 
 On a normal site, `/about` redirects to `/about/`, which loads `about/index.html`.
 
-- **Pages built as `about.html`** only load at `/about.html`, not `/about`.
+- **Pages built as `about.html`** only load at `/about.html`, not `/about`. Next.js static exports do this by default, so set `trailingSlash: true` in `next.config.js`.
 - **Files without a dot in their name**, like `/LICENSE`, can't be opened, except in `.well-known`.
 
 ### Hidden files
