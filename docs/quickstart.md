@@ -6,7 +6,7 @@
 - 🏗️ [Terraform](https://developer.hashicorp.com/terraform/install) 1.10 or later
 - 🌐 A domain whose DNS records you can edit
 
-**Optional:** the commands below also use `gh` and `jq`, but previewlet doesn't need them. Without them, get `github_subject` from the [GitHub API](https://docs.github.com/en/rest/actions/oidc), read the role ARN from `terraform output -json roles`, and add the settings on GitHub under **Settings → Secrets and variables → Actions**.
+**Optional:** the commands below also use `aws`, `gh` and `jq`, but previewlet doesn't need them. Without them, get `github_subject` from the [GitHub API](https://docs.github.com/en/rest/actions/oidc), read the role ARN from `terraform output -json roles`, and add the settings on GitHub under **Settings → Secrets and variables → Actions**.
 
 Steps 1 to 3 set up AWS, once. Steps 4 and 5 are for each repo.
 
@@ -66,6 +66,14 @@ If the AWS account already lets GitHub Actions log in, [change one setting](guid
 
 ## 🔒 2. Create the certificate
 
+First, check your AWS login. This should show the account you want to use:
+
+```sh
+aws sts get-caller-identity
+```
+
+If it fails or shows the wrong account, choose a profile with `export AWS_PROFILE=my-profile`, or [log in another way](https://registry.terraform.io/providers/hashicorp/aws/latest/docs#authentication-and-configuration). Then run:
+
 ```sh
 terraform init
 terraform apply -target=module.previewlet.aws_acm_certificate.custom_domain
@@ -73,11 +81,24 @@ terraform apply -target=module.previewlet.aws_acm_certificate.custom_domain
 
 Terraform warns that `-target` isn't for routine use. That's fine here.
 
-Add a CNAME record to your DNS from the `acm_domain_validations` output, and keep it for as long as you use previewlet. If the record doesn't work, see the [DNS tips](guide.md#domain-and-dns).
+The `acm_domain_validations` output has one DNS record. Add it, and keep it for as long as you use previewlet:
 
-| Record | Value |
+| Field | Value |
 |---|---|
-| `resource_record_name` | `resource_record_value` |
+| Type | `CNAME` |
+| Host | `resource_record_name`, without your domain: `_abc123.preview` |
+| Value | `resource_record_value` |
+
+> [!IMPORTANT]
+> Many DNS providers add your domain to the host for you. If you paste the full name, you can end up with `_abc123.preview.example.com.example.com`, and the next step waits until it times out. After saving, check that your domain appears only once.
+
+To check the record, run this with your full `resource_record_name`. It should print the value:
+
+```sh
+dig +short CNAME _abc123.preview.example.com
+```
+
+More in the [DNS tips](guide.md#domain-and-dns).
 
 ## 🚀 3. Create everything else
 
@@ -85,31 +106,39 @@ Add a CNAME record to your DNS from the `acm_domain_validations` output, and kee
 terraform apply
 ```
 
-This waits until AWS sees the record from step 2. When it's done, add a second CNAME record:
+This waits until AWS sees the record from step 2, which can take up to 30 minutes, and then a few more for CloudFront. When it's done, add a second CNAME record:
 
-| Record | Value |
+| Field | Value |
 |---|---|
-| `*.preview.example.com` | The `cloudfront_domain` output |
+| Type | `CNAME` |
+| Host | `*.preview`, so it covers `*.preview.example.com` |
+| Value | The `cloudfront_domain` output |
 
-✅ **Check it:** open `https://test.preview.example.com`. A 404 means it's working, because there's no preview there yet.
+✅ **Check it:** open `https://pr-1-test.preview.example.com`. "Preview not found" means it's working, because there's no preview there yet.
 
 > [!IMPORTANT]
 > Back up `terraform.tfstate`, and don't commit it. Without it, Terraform can't [update or remove](guide.md#the-state-file) your setup.
 
-## 🔑 4. Add the settings to your repo
+## 🔑 4. Add the settings to your repos
 
-Run these from the folder with your `main.tf`, with your own repo, region and domain:
+Change the first three lines, then run this from the folder with your `main.tf`. It sets up every repo in `applied_repos`:
 
 ```sh
-REPO=octo-org/my-site
-ARN=$(terraform output -json roles | jq -r '."my-site"')
-BUCKET=$(terraform output -raw bucket_name)
+OWNER=octo-org
+REGION=us-east-2
+DOMAIN=preview.example.com
 
-gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$REPO" --body "$ARN"
-gh variable set PREVIEWLET_BUCKET_NAME --repo "$REPO" --body "$BUCKET"
-gh variable set PREVIEWLET_AWS_REGION --repo "$REPO" --body us-east-2
-gh variable set PREVIEWLET_DOMAIN --repo "$REPO" --body preview.example.com
+BUCKET=$(terraform output -raw bucket_name)
+for NAME in $(terraform output -json roles | jq -r 'keys[]'); do
+  ARN=$(terraform output -json roles | jq -r --arg name "$NAME" '.[$name]')
+  gh secret set PREVIEWLET_AWS_ROLE_ARN --repo "$OWNER/$NAME" --body "$ARN"
+  gh variable set PREVIEWLET_BUCKET_NAME --repo "$OWNER/$NAME" --body "$BUCKET"
+  gh variable set PREVIEWLET_AWS_REGION --repo "$OWNER/$NAME" --body "$REGION"
+  gh variable set PREVIEWLET_DOMAIN --repo "$OWNER/$NAME" --body "$DOMAIN"
+done
 ```
+
+This expects each name in `applied_repos` to match the repo's name on GitHub, and one owner for all of them. For a repo that doesn't fit, set its four values by hand.
 
 ## ⚙️ 5. Add the workflow to your repo
 
