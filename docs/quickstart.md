@@ -177,7 +177,7 @@ for NAME in $(terraform output -json roles | jq -r 'keys[]'); do
 done
 ```
 
-This expects each name in `applied_repos` to match the repo's name on GitHub, and one owner for all of them. For a repo that doesn't fit, set its four values by hand.
+This expects each name in `applied_repos` to match the repo's name on GitHub, and one owner for all of them. For a repo that doesn't fit, or one with a [nickname](guide.md#hide-the-repos-name), set its four values by hand.
 
 ## ⚙️ 5. Add the workflow to your repo
 
@@ -219,10 +219,11 @@ jobs:
           domain: ${{ vars.PREVIEWLET_DOMAIN }}
           region: ${{ vars.PREVIEWLET_AWS_REGION }}
           site-dir: dist
+          # name: my-site # only if the key in applied_repos isn't the repo's GitHub name
 ```
 
 🎉 **Open a pull request with this file.** When the workflow finishes, it comments the preview URL.
 
-**Private repo?** You can make its preview URLs [hard to guess](guide.md#hard-to-guess-urls).
+**Private repo?** You can make its preview URLs [hard to guess](guide.md#hard-to-guess-urls), and [hide the repo's name](guide.md#hide-the-repos-name).
 
 For everything else, such as single-page apps, costs and removing it, see the [guide](guide.md).
